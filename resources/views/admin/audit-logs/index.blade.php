@@ -1,6 +1,6 @@
 <x-layout title="Audit Logs" :unread-count="$unreadCount" :recent-notifications="$recentNotifications">
 
-    <x-ui.card class="mb-6">
+    <x-ui.search-bar flush>
         <form method="GET" class="grid grid-cols-1 sm:grid-cols-4 gap-4 items-end">
             <div>
                 <label class="block text-xs text-gray-500 mb-1">Search</label>
@@ -35,7 +35,7 @@
                 <x-ui.button variant="secondary" href="{{ route('admin.audit-logs.index') }}">Clear</x-ui.button>
             </div>
         </form>
-    </x-ui.card>
+    </x-ui.search-bar>
 
     <x-ui.card>
         <x-ui.table>

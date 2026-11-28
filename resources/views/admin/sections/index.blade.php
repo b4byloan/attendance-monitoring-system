@@ -1,6 +1,6 @@
 <x-layout title="Manage Sections" :unread-count="$unreadCount" :recent-notifications="$recentNotifications">
 
-    <x-ui.card class="mb-6">
+    <x-ui.search-bar flush>
         <form method="GET" class="flex flex-wrap gap-3 items-end">
             <div class="flex-1 min-w-[200px]">
                 <label class="block text-xs text-gray-500 mb-1">Search</label>
@@ -13,10 +13,10 @@
             <x-ui.button type="submit" variant="secondary">Search</x-ui.button>
             <x-ui.button type="button" onclick="document.getElementById('add-section-modal').showModal()"><x-ui.icon name="plus" class="h-4 w-4" /> Add Section</x-ui.button>
             @if (request('search'))
-                <a href="{{ route('admin.sections.index') }}" class="text-sm text-gray-500 hover:underline pb-2">Clear</a>
+                <a href="{{ route('admin.sections.index') }}" class="text-sm text-gray-500 hover:underline">Clear</a>
             @endif
         </form>
-    </x-ui.card>
+    </x-ui.search-bar>
 
     <x-ui.card>
         <x-ui.table>
@@ -58,9 +58,11 @@
                         <td class="px-4 py-3">
                             <x-ui.badge color="{{ $section->status === 'active' ? 'green' : 'gray' }}">{{ ucfirst($section->status) }}</x-ui.badge>
                         </td>
-                        <td class="px-4 py-3 space-x-2 text-sm whitespace-nowrap">
-                            <a href="{{ route('admin.sections.show', $section) }}" class="text-indigo-600 hover:underline">View/Edit</a>
-                            <button type="button" onclick="document.getElementById('status-modal-{{ $section->id }}').showModal()" class="text-amber-600 hover:underline">{{ $section->status === 'active' ? 'Deactivate' : 'Activate' }}</button>
+                        <td class="px-4 py-3 text-sm">
+                            <div class="flex flex-wrap items-center gap-x-3 gap-y-1">
+                                <a href="{{ route('admin.sections.show', $section) }}" class="whitespace-nowrap text-indigo-600 hover:underline">View/Edit</a>
+                                <button type="button" onclick="document.getElementById('status-modal-{{ $section->id }}').showModal()" class="whitespace-nowrap text-amber-600 hover:underline">{{ $section->status === 'active' ? 'Deactivate' : 'Activate' }}</button>
+                            </div>
                         </td>
                     </tr>
                 @empty

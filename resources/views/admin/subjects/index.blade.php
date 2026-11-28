@@ -1,6 +1,6 @@
 <x-layout title="Subject Management" :unread-count="$unreadCount" :recent-notifications="$recentNotifications">
 
-    <x-ui.card class="mb-6">
+    <x-ui.search-bar flush>
         <form method="GET" class="flex flex-wrap gap-3 items-end">
             <div class="flex-1 min-w-[200px]">
                 <label class="block text-xs text-gray-500 mb-1">Search</label>
@@ -13,10 +13,10 @@
             <x-ui.button type="submit" variant="secondary">Search</x-ui.button>
             <x-ui.button type="button" onclick="document.getElementById('add-subject-modal').showModal()"><x-ui.icon name="plus" class="h-4 w-4" /> Add Subject</x-ui.button>
             @if (request('search'))
-                <a href="{{ route('admin.subjects.index') }}" class="text-sm text-gray-500 hover:underline pb-2">Clear</a>
+                <a href="{{ route('admin.subjects.index') }}" class="text-sm text-gray-500 hover:underline">Clear</a>
             @endif
         </form>
-    </x-ui.card>
+    </x-ui.search-bar>
 
     <x-ui.card>
         <x-ui.table>
@@ -42,12 +42,14 @@
                         <td class="px-4 py-3">
                             <x-ui.badge color="{{ $subject->isActive() ? 'green' : 'gray' }}">{{ ucfirst($subject->status) }}</x-ui.badge>
                         </td>
-                        <td class="px-4 py-3 space-x-2 text-sm whitespace-nowrap">
-                            <a href="{{ route('admin.subjects.show', $subject) }}" class="text-indigo-600 hover:underline">View/Edit</a>
-                            <button type="button" onclick="document.getElementById('subject-status-modal-{{ $subject->id }}').showModal()" class="text-amber-600 hover:underline">
-                                {{ $subject->isActive() ? 'Deactivate' : 'Activate' }}
-                            </button>
-                            <button type="button" onclick="document.getElementById('subject-delete-modal-{{ $subject->id }}').showModal()" class="text-red-600 hover:underline">Delete</button>
+                        <td class="px-4 py-3 text-sm">
+                            <div class="flex flex-wrap items-center gap-x-3 gap-y-1">
+                                <a href="{{ route('admin.subjects.show', $subject) }}" class="whitespace-nowrap text-indigo-600 hover:underline">View/Edit</a>
+                                <button type="button" onclick="document.getElementById('subject-status-modal-{{ $subject->id }}').showModal()" class="whitespace-nowrap text-amber-600 hover:underline">
+                                    {{ $subject->isActive() ? 'Deactivate' : 'Activate' }}
+                                </button>
+                                <button type="button" onclick="document.getElementById('subject-delete-modal-{{ $subject->id }}').showModal()" class="whitespace-nowrap text-red-600 hover:underline">Delete</button>
+                            </div>
                         </td>
                     </tr>
                 @empty
@@ -79,7 +81,8 @@
             title="Delete {{ $subject->name }}?"
             form-action="{{ route('admin.subjects.destroy', $subject) }}"
             form-method="DELETE"
-            confirm-label="Yes, delete">
+            confirm-label="Yes, delete"
+            :countdown="5">
             Subjects with existing attendance records cannot be deleted; deactivate them instead.
         </x-ui.confirm-modal>
     @endforeach

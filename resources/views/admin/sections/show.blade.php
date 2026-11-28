@@ -82,7 +82,8 @@
         title="Delete {{ $section->name }}?"
         form-action="{{ route('admin.sections.destroy', $section) }}"
         form-method="DELETE"
-        confirm-label="Yes, delete">
+        confirm-label="Yes, delete"
+        :countdown="5">
         @if ($students->total() > 0)
             This section still has {{ $students->total() }} student(s) assigned. This delete will be blocked — reassign or deactivate them first, or deactivate this section instead.
         @else

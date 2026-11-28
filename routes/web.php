@@ -138,6 +138,7 @@ Route::middleware('auth')->group(function () {
         Route::post('/', [AnnouncementController::class, 'store'])->name('store');
         Route::get('/{announcement}/edit', [AnnouncementController::class, 'edit'])->name('edit');
         Route::put('/{announcement}', [AnnouncementController::class, 'update'])->name('update');
+        Route::delete('/all', [AnnouncementController::class, 'destroyAll'])->name('destroy-all');
         Route::delete('/{announcement}', [AnnouncementController::class, 'destroy'])->name('destroy');
         Route::patch('/{announcement}/toggle-pin', [AnnouncementController::class, 'togglePin'])->name('toggle-pin');
     });

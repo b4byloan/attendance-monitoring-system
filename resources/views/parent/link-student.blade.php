@@ -112,6 +112,7 @@
                 :form-action="route('parent.link-requests.destroy-all')"
                 form-method="DELETE"
                 confirm-label="Yes, permanently delete all"
+                :countdown="5"
                 warning="This action will permanently delete all your link requests. Accepted guardian-student links will remain active.">
                 All link request records in your history will be removed.
             </x-ui.confirm-modal>
@@ -142,6 +143,7 @@
                 :form-action="route('parent.link-requests.destroy', $linkRequest)"
                 form-method="DELETE"
                 confirm-label="Yes, permanently delete"
+                :countdown="5"
                 warning="This action will permanently delete the linking request. If it was accepted, deleting the request will not unlink the guardian from the student.">
                 This request will be permanently removed from your link request history.
             </x-ui.confirm-modal>

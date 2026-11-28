@@ -23,7 +23,7 @@
         @endif
     </div>
 
-    <x-ui.card class="mb-6">
+    <x-ui.search-bar>
         <form method="GET"
               action="{{ $activeSection ? route('sub-admin.sections.students', $activeSection) : route('sub-admin.students.index') }}"
               class="flex flex-wrap items-end gap-3">
@@ -47,10 +47,10 @@
             <x-ui.button type="submit" variant="secondary">Search</x-ui.button>
             @if ($search !== '')
                 <a href="{{ $activeSection ? route('sub-admin.sections.students', $activeSection) : route('sub-admin.students.index') }}"
-                   class="pb-2 text-sm text-gray-500 hover:underline">Clear</a>
+                   class="text-sm text-gray-500 hover:underline">Clear</a>
             @endif
         </form>
-    </x-ui.card>
+    </x-ui.search-bar>
 
     <div class="overflow-x-auto">
         <x-ui.table>

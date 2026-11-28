@@ -13,8 +13,12 @@
             <div class="mb-4">
                 <label for="school-logo" class="block text-sm font-medium text-gray-700 mb-1">School Logo</label>
                 <input id="school-logo" type="file" name="logo" accept=".jpg,.jpeg,.png,.gif,.bmp,.webp"
+                       data-max-kilobytes="{{ $logoMaxKilobytes }}"
                        class="w-full border border-gray-300 rounded-lg px-3 py-2 text-sm @error('logo') border-red-400 @enderror">
-                <p class="mt-1 text-xs text-gray-500">Allowed formats: JPG, JPEG, PNG, GIF, BMP, WebP. Maximum size: 10 MB.</p>
+                <p class="mt-1 text-xs text-gray-500">
+                    Allowed formats: JPG, JPEG, PNG, GIF, BMP, WebP. Maximum size: {{ $logoMaxMegabytes }} MB.
+                </p>
+                <p id="logo-size-hint" class="mt-1 text-xs text-gray-500" role="status" aria-live="polite"></p>
                 @error('logo')
                     <p class="mt-1 text-sm text-red-600" role="alert">{{ $message }}</p>
                 @enderror
@@ -223,5 +227,57 @@
 
         <x-ui.button type="submit">Save Settings</x-ui.button>
     </form>
+
+    <script>
+        (function () {
+            const input = document.getElementById('school-logo');
+            const hint = document.getElementById('logo-size-hint');
+
+            if (!input || !hint) {
+                return;
+            }
+
+            const maxKilobytes = Number(input.dataset.maxKilobytes);
+            const maxBytes = maxKilobytes * 1024;
+            const maxMegabytes = maxKilobytes / 1024;
+
+            const formatSize = (bytes) => {
+                if (bytes < 1024) {
+                    return `${bytes} B`;
+                }
+
+                if (bytes < 1024 * 1024) {
+                    return `${(bytes / 1024).toFixed(1)} KB`;
+                }
+
+                return `${(bytes / (1024 * 1024)).toFixed(2)} MB`;
+            };
+
+            input.addEventListener('change', function () {
+                const file = input.files && input.files[0];
+
+                input.setCustomValidity('');
+                hint.classList.remove('text-red-600');
+                hint.classList.add('text-gray-500');
+
+                if (!file) {
+                    hint.textContent = '';
+                    return;
+                }
+
+                const size = formatSize(file.size);
+
+                if (file.size > maxBytes) {
+                    input.setCustomValidity(`This image is ${size}, which is larger than the ${maxMegabytes} MB limit.`);
+                    hint.textContent = `Selected: ${file.name} (${size}) — too large. Limit: ${maxMegabytes} MB.`;
+                    hint.classList.remove('text-gray-500');
+                    hint.classList.add('text-red-600');
+                    return;
+                }
+
+                hint.textContent = `Selected: ${file.name} (${size}). Limit: ${maxMegabytes} MB.`;
+            });
+        })();
+    </script>
 
 </x-layout>

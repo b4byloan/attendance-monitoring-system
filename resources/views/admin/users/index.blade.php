@@ -42,7 +42,7 @@
         </nav>
     </div>
 
-    <x-ui.card class="mb-6">
+    <x-ui.search-bar>
         <form method="GET" class="flex flex-col gap-3 sm:flex-row sm:items-end">
             <input type="hidden" name="tab" value="{{ $tab }}">
             <div class="flex-1">
@@ -80,10 +80,10 @@
             <x-ui.button type="button" onclick="document.getElementById('add-user-modal').showModal()"><x-ui.icon name="plus" class="h-4 w-4" /> Add User</x-ui.button>
             @if ($search !== '' || request('section'))
                 <a href="{{ route('admin.users.index', ['tab' => $tab]) }}"
-                   class="pb-1 text-sm font-medium text-gray-500 hover:text-gray-900 hover:underline">Clear</a>
+                   class="text-sm font-medium text-gray-500 hover:text-gray-900 hover:underline">Clear</a>
             @endif
         </form>
-    </x-ui.card>
+    </x-ui.search-bar>
 
     @if ($tab === 'students')
         <x-ui.card class="mb-6">
@@ -114,15 +114,15 @@
                             <td class="px-4 py-4">
                                 <span class="flex items-center gap-3">
                                     <x-ui.avatar :name="$student->full_name" :photo="$student->photo_path" size="xs" />
-                                    <span class="whitespace-nowrap font-semibold text-gray-900">{{ $student->full_name }}</span>
+                                    <span class="min-w-0 break-words font-semibold text-gray-900">{{ $student->full_name }}</span>
                                 </span>
                             </td>
-                            <td class="px-4 py-4 whitespace-nowrap"><x-ui.optional-value :value="$student->section->grade_level ?? null" /></td>
+                            <td class="px-4 py-4"><x-ui.optional-value :value="$student->section->grade_level ?? null" /></td>
                             <td class="px-4 py-4"><x-ui.optional-value :value="$student->section->name ?? null" /></td>
                             <td class="px-4 py-4">
                                 @if ($student->user?->email)
                                     <span class="flex flex-wrap items-center gap-2 text-sm text-gray-500">
-                                        {{ $student->user->email }}
+                                        <span class="min-w-0 break-all">{{ $student->user->email }}</span>
                                         <x-ui.copy-button :value="$student->user->email" what="email" :icon-only="true" />
                                     </span>
                                 @else
@@ -179,7 +179,8 @@
                 title="Delete {{ $student->full_name }}?"
                 form-action="{{ route('admin.students.destroy', $student) }}"
                 form-method="DELETE"
-                confirm-label="Yes, delete">
+                confirm-label="Yes, delete"
+                :countdown="5">
                 This removes the student record{{ $student->user ? ' and their portal account' : '' }}, freeing the email address for a new registration.
                 It only works if this student has no attendance history. Otherwise, deactivate them instead.
             </x-ui.confirm-modal>
@@ -218,7 +219,7 @@
                             <td class="px-4 py-4">
                                 <span class="flex items-center gap-3">
                                     <x-ui.avatar :name="$guardian->first_name.' '.$guardian->last_name" size="xs" />
-                                    <span class="whitespace-nowrap font-semibold text-gray-900">{{ $guardian->first_name }} {{ $guardian->last_name }}</span>
+                                    <span class="min-w-0 break-words font-semibold text-gray-900">{{ $guardian->first_name }} {{ $guardian->last_name }}</span>
                                 </span>
                             </td>
                             <td class="px-4 py-4 text-sm text-gray-500">
@@ -228,7 +229,7 @@
                                 </div>
                                 @if ($guardian->email)
                                     <div class="mt-1 flex flex-wrap items-center gap-2 text-xs text-gray-400">
-                                        {{ $guardian->email }}
+                                        <span class="min-w-0 break-all">{{ $guardian->email }}</span>
                                         <x-ui.copy-button :value="$guardian->email" what="email" :icon-only="true" />
                                     </div>
                                 @endif
@@ -239,7 +240,10 @@
                             </td>
                             <td class="px-4 py-4 font-medium text-gray-900">{{ $guardian->students_count }}</td>
                             <td class="px-4 py-4 text-sm">
-                                <a href="{{ route('admin.guardians.show', $guardian) }}" class="whitespace-nowrap font-medium text-blue-600 hover:underline">View/Edit</a>
+                                <div class="flex flex-wrap items-center gap-x-3 gap-y-1">
+                                    <a href="{{ route('admin.guardians.show', $guardian) }}" class="whitespace-nowrap font-medium text-blue-600 hover:underline">View/Edit</a>
+                                    <button type="button" onclick="document.getElementById('guardian-delete-modal-{{ $guardian->id }}').showModal()" class="whitespace-nowrap font-medium text-red-600 hover:underline">Delete</button>
+                                </div>
                             </td>
                         </tr>
                     @empty
@@ -253,6 +257,23 @@
             </x-ui.table>
             <div class="mt-4">{{ $guardians->links() }}</div>
         </x-ui.card>
+
+        @foreach ($guardians as $guardian)
+            <x-ui.confirm-modal
+                id="guardian-delete-modal-{{ $guardian->id }}"
+                title="Delete {{ $guardian->first_name }} {{ $guardian->last_name }}?"
+                form-action="{{ route('admin.guardians.destroy', $guardian) }}"
+                form-method="DELETE"
+                confirm-label="Yes, delete"
+                :countdown="5">
+                This removes the guardian record{{ $guardian->user ? ' and their portal account' : '' }}, freeing the email address for a new registration.
+                @if ($guardian->students_count > 0)
+                    This guardian is linked to {{ $guardian->students_count }} student(s). Deleting will remove those links too.
+                @else
+                    This guardian has no linked students, so this is safe to delete.
+                @endif
+            </x-ui.confirm-modal>
+        @endforeach
     @else
         <x-ui.card>
             <h3 class="mb-4 text-base font-semibold text-gray-900">{{ $tabs[$tab] }}</h3>

@@ -29,14 +29,16 @@
                         <td class="px-4 py-3 text-sm">{{ number_format($backup['size'] / 1024 / 1024, 2) }} MB</td>
                         <td class="px-4 py-3 text-sm">{{ $backup['created_by'] }}</td>
                         <td class="px-4 py-3"><x-ui.badge color="green">Ready</x-ui.badge></td>
-                        <td class="px-4 py-3 space-x-2 text-sm whitespace-nowrap">
-                            <a href="{{ route('admin.backups.download', $backup['filename']) }}" class="text-indigo-600 hover:underline">Download</a>
-                            <button type="button" onclick="document.getElementById('restore-modal-{{ $loop->index }}').showModal()" class="text-red-700 font-semibold hover:underline">
-                                Restore
-                            </button>
-                            <button type="button" onclick="document.getElementById('delete-modal-{{ $loop->index }}').showModal()" class="text-red-600 hover:underline">
-                                Delete
-                            </button>
+                        <td class="px-4 py-3 text-sm">
+                            <div class="flex flex-wrap items-center gap-x-3 gap-y-1">
+                                <a href="{{ route('admin.backups.download', $backup['filename']) }}" class="whitespace-nowrap text-indigo-600 hover:underline">Download</a>
+                                <button type="button" onclick="document.getElementById('restore-modal-{{ $loop->index }}').showModal()" class="whitespace-nowrap font-semibold text-red-700 hover:underline">
+                                    Restore
+                                </button>
+                                <button type="button" onclick="document.getElementById('delete-modal-{{ $loop->index }}').showModal()" class="whitespace-nowrap text-red-600 hover:underline">
+                                    Delete
+                                </button>
+                            </div>
                         </td>
                     </tr>
                 @empty
@@ -52,7 +54,8 @@
             title="Delete this backup?"
             form-action="{{ route('admin.backups.destroy', $backup['filename']) }}"
             form-method="DELETE"
-            confirm-label="Yes, delete">
+            confirm-label="Yes, delete"
+            :countdown="5">
             This permanently removes {{ $backup['filename'] }}. This cannot be undone.
         </x-ui.confirm-modal>
 

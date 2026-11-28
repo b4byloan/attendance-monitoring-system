@@ -4,7 +4,7 @@
         <x-ui.back-button :href="route('announcements.index')" label="Back to announcements" class="mb-4" />
 
         <x-ui.card title="Edit Announcement">
-            <form method="POST" action="{{ route('announcements.update', $announcement) }}" class="space-y-4">
+            <form method="POST" action="{{ route('announcements.update', $announcement) }}" enctype="multipart/form-data" class="space-y-4">
                 @csrf
                 @method('PUT')
 

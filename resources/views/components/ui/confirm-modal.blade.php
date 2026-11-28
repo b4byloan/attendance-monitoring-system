@@ -8,9 +8,14 @@
     'cancelLabel' => 'Cancel',
     'confirmPhrase' => null,
     'warning' => 'This action cannot be undone.',
+    'countdown' => 0,
 ])
 
-<dialog id="{{ $id }}" {{ $attributes->merge(['class' => 'w-full max-w-md rounded-lg p-0 shadow-xl backdrop:bg-black/40']) }}>
+@php
+    $countdown = max(0, (int) $countdown);
+@endphp
+
+<dialog id="{{ $id }}" data-confirm-countdown="{{ $countdown }}" {{ $attributes->merge(['class' => 'w-full max-w-md rounded-lg p-0 shadow-xl backdrop:bg-black/40']) }}>
     <div class="relative p-6">
         <button type="button" onclick="document.getElementById('{{ $id }}').close()" aria-label="Close dialog"
                 class="absolute left-3 top-3 inline-flex h-8 w-8 items-center justify-center rounded-full text-gray-400 transition hover:bg-gray-100 hover:text-gray-700 focus:outline-none focus:ring-2 focus:ring-red-500">
@@ -53,9 +58,11 @@
                 {{ $cancelLabel }}
             </x-ui.button>
             @if ($formId)
-                <x-ui.button type="submit" variant="danger" id="{{ $id }}-confirm" form="{{ $formId }}">{{ $confirmLabel }}</x-ui.button>
+                <x-ui.button type="submit" variant="danger" id="{{ $id }}-confirm" form="{{ $formId }}"
+                             data-confirm-label="{{ $confirmLabel }}" :disabled="$countdown > 0">{{ $confirmLabel }}</x-ui.button>
             @else
-                <x-ui.button type="submit" variant="danger">{{ $confirmLabel }}</x-ui.button>
+                <x-ui.button type="submit" variant="danger"
+                             data-confirm-label="{{ $confirmLabel }}" :disabled="$countdown > 0">{{ $confirmLabel }}</x-ui.button>
             @endif
         </div>
 
@@ -64,3 +71,71 @@
         @endif
     </div>
 </dialog>
+
+@once
+    @push('scripts')
+        <script>
+            document.addEventListener('DOMContentLoaded', () => {
+                document.querySelectorAll('dialog[data-confirm-countdown]').forEach((dialog) => {
+                    const seconds = Number.parseInt(dialog.dataset.confirmCountdown, 10);
+                    const button = dialog.querySelector('[data-confirm-label]');
+
+                    if (!button || !Number.isFinite(seconds) || seconds < 1) {
+                        return;
+                    }
+
+                    const label = button.dataset.confirmLabel;
+                    let remaining = seconds;
+                    let timer = null;
+
+                    const render = () => {
+                        button.disabled = remaining > 0;
+                        button.textContent = remaining > 0 ? `${label} (${remaining}s)` : label;
+                    };
+
+                    const stop = () => {
+                        if (timer !== null) {
+                            window.clearInterval(timer);
+                            timer = null;
+                        }
+                    };
+
+                    const reset = () => {
+                        stop();
+                        remaining = seconds;
+                        render();
+                    };
+
+                    const start = () => {
+                        reset();
+                        timer = window.setInterval(() => {
+                            remaining -= 1;
+                            render();
+
+                            if (remaining <= 0) {
+                                stop();
+                            }
+                        }, 1000);
+                    };
+
+                    const observer = new MutationObserver(() => {
+                        if (dialog.open) {
+                            start();
+                        } else {
+                            reset();
+                        }
+                    });
+
+                    observer.observe(dialog, { attributes: true, attributeFilter: ['open'] });
+                    dialog.addEventListener('close', reset);
+                    window.addEventListener('pagehide', () => {
+                        observer.disconnect();
+                        stop();
+                    });
+
+                    reset();
+                });
+            });
+        </script>
+    @endpush
+@endonce

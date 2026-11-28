@@ -1,67 +1,88 @@
 <x-layout title="Announcements" :unread-count="$unreadCount" :recent-notifications="$recentNotifications">
 
-    <div class="sticky top-0 z-20 -mx-1 mb-6 bg-gray-50/95 px-1 py-2 backdrop-blur">
-        <x-ui.card>
-            <form method="GET" class="flex flex-wrap items-end gap-3">
-                <div class="min-w-[200px] flex-1">
-                    <label class="mb-1 block text-xs text-gray-500">Search by title</label>
-                    <x-ui.form-field icon="search">
-                        <input type="text" name="search" value="{{ request('search') }}"
-                               placeholder="Search announcements by title"
-                               class="w-full border-0 bg-transparent px-3 py-2 text-sm text-gray-900 outline-none focus:ring-0">
-                    </x-ui.form-field>
-                </div>
-                <x-ui.button type="submit" variant="secondary">Search</x-ui.button>
-                @if ($canCreate)
-                    <x-ui.button type="button" onclick="document.getElementById('add-announcement-modal').showModal()"><x-ui.icon name="plus" class="h-4 w-4" /> Create Announcements</x-ui.button>
-                @endif
-                @if (request('search'))
-                    <a href="{{ route('announcements.index') }}" class="pb-2 text-sm text-gray-500 hover:underline">Clear</a>
-                @endif
-            </form>
-        </x-ui.card>
-    </div>
+    <x-ui.search-bar flush>
+        <form method="GET" class="flex flex-wrap items-end gap-3">
+            <div class="min-w-[200px] flex-1">
+                <label for="announcement-search" class="mb-1 block text-xs text-gray-500">Search by title</label>
+                <x-ui.form-field icon="search">
+                    <input id="announcement-search" type="text" name="search" value="{{ request('search') }}"
+                           placeholder="Search announcements by title"
+                           class="w-full border-0 bg-transparent px-3 py-2 text-sm text-gray-900 outline-none focus:ring-0">
+                </x-ui.form-field>
+            </div>
+            <x-ui.button type="submit" variant="secondary">Search</x-ui.button>
+            @if ($canCreate)
+                <x-ui.button type="button" onclick="document.getElementById('add-announcement-modal').showModal()"><x-ui.icon name="plus" class="h-4 w-4" /> Create Announcements</x-ui.button>
+            @endif
+            @if (auth()->user()->isAdmin() && $totalAnnouncements > 0)
+                <x-ui.button type="button" variant="danger" onclick="document.getElementById('delete-all-announcements').showModal()">
+                    <x-ui.icon name="trash" class="h-4 w-4" /> Delete All
+                </x-ui.button>
+            @endif
+            @if (request('search'))
+                <a href="{{ route('announcements.index') }}" class="text-sm text-gray-500 hover:underline">Clear</a>
+            @endif
+        </form>
+    </x-ui.search-bar>
 
-    <div class="space-y-4">
+    <div class="grid grid-cols-1 gap-4 sm:grid-cols-2 xl:grid-cols-3">
         @forelse ($announcements as $a)
             @php $canManage = auth()->user()->isAdmin() || $a->author_id === auth()->id(); @endphp
-            <x-ui.card class="{{ $a->is_pinned ? 'border-l-4 border-l-amber-400' : '' }}">
-                <div class="flex items-center gap-2 flex-wrap mb-2">
-                    @if ($a->is_pinned)
-                        <span class="text-amber-500" title="Pinned"><x-ui.icon name="pin" class="h-4 w-4" /></span>
-                    @endif
-                    <h3 class="text-base font-bold text-gray-900">{{ $a->title }}</h3>
-                    <x-ui.badge color="{{ $a->isSchoolWide() ? 'indigo' : 'blue' }}">
-                        {{ $a->isSchoolWide() ? 'School-wide' : ($a->section->name ?? 'Section') }}
-                    </x-ui.badge>
-                    @if ($a->status === 'draft')
-                        <x-ui.badge color="gray">Draft</x-ui.badge>
-                    @endif
-                </div>
-                <p class="text-xs text-gray-500 mb-3">
-                    By {{ $a->author->name ?? 'Unknown' }} · Published {{ $a->publish_date->format('M j, Y') }}
-                    @if ($a->expiration_date) · Expires {{ $a->expiration_date->format('M j, Y') }} @endif
-                </p>
-                <p class="text-sm text-gray-700 leading-relaxed whitespace-pre-line">{{ $a->description }}</p>
+            <article @class([
+                'flex h-full min-w-0 flex-col overflow-hidden rounded-lg border border-gray-200 bg-white shadow-sm transition hover:shadow-md',
+                'border-t-4 border-t-amber-400' => $a->is_pinned,
+            ])>
+                @if ($a->image_path)
+                    <img src="{{ asset('storage/' . $a->image_path) }}" alt=""
+                         class="aspect-[16/9] w-full object-cover">
+                @endif
 
-                @if ($canManage)
-                    <div class="flex gap-4 mt-4 pt-4 border-t border-gray-100 text-sm">
-                        <a href="{{ route('announcements.edit', $a) }}" class="text-indigo-600 hover:underline">Edit</a>
-                        <button type="button" onclick="document.getElementById('delete-modal-{{ $a->id }}').showModal()" class="text-red-600 hover:underline">Delete</button>
-                        @if (auth()->user()->isAdmin())
-                            <form method="POST" action="{{ route('announcements.toggle-pin', $a) }}" class="inline">
-                                @csrf
-                                @method('PATCH')
-                                <button class="text-amber-600 hover:underline">{{ $a->is_pinned ? 'Unpin' : 'Pin' }}</button>
-                            </form>
+                <div class="flex flex-1 flex-col gap-3 p-4">
+                    <div class="flex flex-wrap items-center gap-1.5">
+                        @if ($a->is_pinned)
+                            <span class="inline-flex items-center gap-1 rounded-full bg-amber-100 px-2 py-0.5 text-[11px] font-semibold uppercase tracking-wide text-amber-800">
+                                <x-ui.icon name="pin" class="h-3 w-3" /> Pinned
+                            </span>
+                        @endif
+                        <x-ui.badge color="{{ $a->isSchoolWide() ? 'indigo' : 'blue' }}">
+                            {{ $a->isSchoolWide() ? 'School-wide' : ($a->section->name ?? 'Section') }}
+                        </x-ui.badge>
+                        @if ($a->status === 'draft')
+                            <x-ui.badge color="gray">Draft</x-ui.badge>
                         @endif
                     </div>
-                @endif
-            </x-ui.card>
+
+                    <div>
+                        <h3 class="break-words text-base font-bold leading-snug text-gray-900">{{ $a->title }}</h3>
+                        <p class="mt-1 text-[11px] font-semibold uppercase tracking-wide text-gray-500">
+                            By {{ $a->author->name ?? 'Unknown' }} &middot; Published {{ $a->publish_date->format('M j, Y') }}
+                            @if ($a->expiration_date) &middot; Expires {{ $a->expiration_date->format('M j, Y') }} @endif
+                        </p>
+                    </div>
+
+                    <p class="line-clamp-4 whitespace-pre-line text-sm leading-6 text-gray-600">{{ $a->description }}</p>
+
+                    @if ($canManage)
+                        <div class="mt-auto flex flex-wrap items-center gap-x-4 gap-y-1 border-t border-gray-100 pt-3 text-sm">
+                            <a href="{{ route('announcements.edit', $a) }}" class="font-medium text-indigo-600 hover:underline">Edit</a>
+                            <button type="button" onclick="document.getElementById('delete-modal-{{ $a->id }}').showModal()" class="font-medium text-red-600 hover:underline">Delete</button>
+                            @if (auth()->user()->isAdmin())
+                                <form method="POST" action="{{ route('announcements.toggle-pin', $a) }}" class="inline">
+                                    @csrf
+                                    @method('PATCH')
+                                    <button class="font-medium text-amber-600 hover:underline">{{ $a->is_pinned ? 'Unpin' : 'Pin' }}</button>
+                                </form>
+                            @endif
+                        </div>
+                    @endif
+                </div>
+            </article>
         @empty
-            <x-ui.card>
-                <x-ui.empty-state message="{{ request('search') ? 'No announcements match your search.' : 'No announcements yet.' }}" />
-            </x-ui.card>
+            <div class="sm:col-span-2 xl:col-span-3">
+                <x-ui.card>
+                    <x-ui.empty-state message="{{ request('search') ? 'No announcements match your search.' : 'No announcements yet.' }}" />
+                </x-ui.card>
+            </div>
         @endforelse
     </div>
 
@@ -75,14 +96,28 @@
                 title="Delete '{{ $a->title }}'?"
                 form-action="{{ route('announcements.destroy', $a) }}"
                 form-method="DELETE"
-                confirm-label="Yes, delete">
+                confirm-label="Yes, delete"
+                :countdown="5">
                 This permanently removes the announcement.
             </x-ui.confirm-modal>
         @endif
     @endforeach
 
+    @if (auth()->user()->isAdmin() && $totalAnnouncements > 0)
+        <x-ui.confirm-modal
+            id="delete-all-announcements"
+            title="Delete all announcements?"
+            form-action="{{ route('announcements.destroy-all') }}"
+            form-method="DELETE"
+            confirm-label="Yes, delete all"
+            :countdown="5"
+            warning="This permanently removes every announcement in the system, including drafts, pinned posts, and their images. This cannot be undone.">
+            All {{ $totalAnnouncements }} {{ Str::plural('announcement', $totalAnnouncements) }} will be deleted, not just the ones matching the current search.
+        </x-ui.confirm-modal>
+    @endif
+
     @if ($canCreate)
-        <x-ui.form-modal id="add-announcement-modal" title="New Announcement" action="{{ route('announcements.store') }}" submit-label="Publish / Save">
+        <x-ui.form-modal id="add-announcement-modal" title="New Announcement" action="{{ route('announcements.store') }}" submit-label="Publish / Save" enctype="multipart/form-data">
             @include('announcements._form')
         </x-ui.form-modal>
     @endif

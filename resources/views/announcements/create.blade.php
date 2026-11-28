@@ -4,7 +4,7 @@
         <x-ui.back-button :href="route('announcements.index')" label="Back to announcements" class="mb-4" />
 
         <x-ui.card title="New Announcement">
-            <form method="POST" action="{{ route('announcements.store') }}" class="space-y-4">
+            <form method="POST" action="{{ route('announcements.store') }}" enctype="multipart/form-data" class="space-y-4">
                 @csrf
                 @include('announcements._form')
 

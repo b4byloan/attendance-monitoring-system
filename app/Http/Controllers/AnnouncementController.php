@@ -4,6 +4,7 @@ namespace App\Http\Controllers;
 
 use App\Http\Controllers\Concerns\LoadsNotificationBell;
 use App\Http\Controllers\Concerns\RedirectsAfterForm;
+use App\Models\ActivityLog;
 use App\Models\Announcement;
 use App\Models\Section;
 use App\Models\User;
@@ -34,6 +35,7 @@ class AnnouncementController extends Controller
         return view('announcements.index', array_merge(
             compact('announcements'),
             $this->formContext($user),
+            ['totalAnnouncements' => $user->isAdmin() ? Announcement::count() : 0],
         ))->with($this->notificationBellData());
     }
 
@@ -59,6 +61,7 @@ class AnnouncementController extends Controller
             'publish_date' => ['required', 'date'],
             'expiration_date' => ['nullable', 'date', 'after_or_equal:publish_date'],
             'status' => ['required', 'in:draft,published'],
+            'image' => ['nullable', 'image', 'max:5120'],
         ];
 
         if ($user->isAdmin()) {
@@ -82,6 +85,8 @@ class AnnouncementController extends Controller
         $validated['author_id'] = $user->id;
         $validated['is_pinned'] = false;
 
+        $this->storeUploadedImage($request, $validated);
+
         Announcement::create($validated);
 
         return $this->redirectAfterForm($request, route('announcements.index'))
@@ -100,6 +105,20 @@ class AnnouncementController extends Controller
             'sections' => $sections,
             'allowSchoolWide' => $user->isAdmin(),
         ])->with($this->notificationBellData());
+    }
+
+    /**
+     * Move an uploaded announcement image onto the public disk.
+     *
+     * @param  array<string, mixed>  $validated
+     */
+    private function storeUploadedImage(Request $request, array &$validated): void
+    {
+        unset($validated['image']);
+
+        if ($request->hasFile('image')) {
+            $validated['image_path'] = $request->file('image')->store('announcements', 'public');
+        }
     }
 
     /** @return array<string, mixed> */
@@ -146,6 +165,7 @@ class AnnouncementController extends Controller
             'publish_date' => ['required', 'date'],
             'expiration_date' => ['nullable', 'date', 'after_or_equal:publish_date'],
             'status' => ['required', 'in:draft,published'],
+            'image' => ['nullable', 'image', 'max:5120'],
         ];
 
         if ($user->isAdmin()) {
@@ -169,6 +189,8 @@ class AnnouncementController extends Controller
             $validated['section_id'] = $sectionId;
         }
 
+        $this->storeUploadedImage($request, $validated);
+
         $announcement->update($validated);
 
         return redirect()->route('announcements.index')->with('success', 'Announcement updated.');
@@ -181,6 +203,27 @@ class AnnouncementController extends Controller
         $announcement->delete();
 
         return redirect()->route('announcements.index')->with('success', 'Announcement deleted.');
+    }
+
+    public function destroyAll(Request $request)
+    {
+        if (! $request->user()->isAdmin()) {
+            abort(403, 'Only Admin can delete all announcements.');
+        }
+
+        $deleted = Announcement::count();
+
+        Announcement::query()->delete();
+
+        ActivityLog::create([
+            'user_id' => $request->user()->id,
+            'action' => 'announcements_deleted',
+            'description' => "Deleted all {$deleted} announcement(s).",
+            'ip_address' => $request->ip(),
+        ]);
+
+        return redirect()->route('announcements.index')
+            ->with('success', $deleted === 0 ? 'There were no announcements to delete.' : "All {$deleted} announcement(s) deleted.");
     }
 
     public function togglePin(Request $request, Announcement $announcement)

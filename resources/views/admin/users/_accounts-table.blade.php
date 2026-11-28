@@ -32,7 +32,7 @@
                 <td class="px-4 py-4">
                     <div class="flex items-center gap-3">
                         <x-ui.avatar :name="$account->name" size="xs" />
-                        <span class="whitespace-nowrap font-semibold text-gray-900">{{ $account->name }}</span>
+                        <span class="min-w-0 break-words font-semibold text-gray-900">{{ $account->name }}</span>
                     </div>
                 </td>
                 <td class="px-4 py-4">
@@ -41,7 +41,7 @@
                         <x-ui.copy-button :value="$account->email" what="email" :icon-only="true" />
                     </span>
                 </td>
-                <td class="px-4 py-4 whitespace-nowrap">
+                <td class="px-4 py-4">
                     <x-ui.badge color="{{ $roleColors[$account->role] ?? 'gray' }}">{{ $account->roleLabel() }}</x-ui.badge>
                 </td>
                 @if ($showSections)
@@ -140,7 +140,8 @@
             title="Delete {{ $account->name }}?"
             form-action="{{ route('admin.users.destroy', $account) }}"
             form-method="DELETE"
-            confirm-label="Yes, delete">
+            confirm-label="Yes, delete"
+            :countdown="5">
             This permanently removes the account. The last remaining Admin cannot be deleted.
         </x-ui.confirm-modal>
     @endif

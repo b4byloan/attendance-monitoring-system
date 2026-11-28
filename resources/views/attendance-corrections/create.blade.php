@@ -5,13 +5,14 @@
 
         <h2 class="text-lg font-semibold text-gray-900 mb-6">New Correction Request</h2>
 
-        <x-ui.card class="mb-6">
+        <x-ui.search-bar :bleed="false">
             <form method="GET" class="flex gap-2">
-                <input type="text" name="search" value="{{ request('search') }}" placeholder="Search student by name or LRN"
-                       class="flex-1 border border-gray-300 rounded-lg px-3 py-2 text-sm focus:outline-none focus:ring-2 focus:ring-indigo-500">
+                <label for="correction-student-search" class="sr-only">Search student</label>
+                <input id="correction-student-search" type="text" name="search" value="{{ request('search') }}" placeholder="Search student by name or LRN"
+                       class="flex-1 rounded-lg border border-gray-300 px-3 py-2 text-sm focus:outline-none focus:ring-2 focus:ring-indigo-500">
                 <x-ui.button type="submit" variant="secondary">Search</x-ui.button>
             </form>
-        </x-ui.card>
+        </x-ui.search-bar>
 
         @if (request('search'))
             @forelse ($students as $student)

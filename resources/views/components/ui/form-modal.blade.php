@@ -5,6 +5,7 @@
     'method' => 'POST',
     'submitLabel' => 'Save',
     'maxWidth' => 'max-w-3xl',
+    'enctype' => null,
 ])
 
 <dialog id="{{ $id }}" class="w-full {{ $maxWidth }} rounded-lg p-0 shadow-xl backdrop:bg-black/40">
@@ -16,7 +17,7 @@
 
         <h3 class="mb-4 pl-8 text-lg font-semibold text-gray-900">{{ $title }}</h3>
 
-        <form method="POST" action="{{ $action }}">
+        <form method="POST" action="{{ $action }}"@if ($enctype) enctype="{{ $enctype }}"@endif>
             @csrf
             @if (strtoupper($method) !== 'POST')
                 @method($method)

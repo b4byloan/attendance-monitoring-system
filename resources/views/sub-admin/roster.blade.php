@@ -57,7 +57,7 @@
             @endforelse
         </div>
     @else
-        <x-ui.card class="mb-6">
+        <x-ui.search-bar>
             <form method="GET" action="{{ route('sub-admin.roster.index') }}" class="flex flex-wrap items-end gap-3">
                 <div class="min-w-[220px] flex-1">
                     <label for="scan-search" class="mb-1 block text-xs text-gray-500">Search</label>
@@ -86,10 +86,10 @@
                 <x-ui.button type="submit" variant="secondary">Apply Filters</x-ui.button>
 
                 @if ($search !== '' || $selectedSubjectId || $selectedDate !== '')
-                    <a href="{{ route('sub-admin.roster.index') }}" class="pb-2 text-sm text-gray-500 hover:underline">Clear</a>
+                    <a href="{{ route('sub-admin.roster.index') }}" class="text-sm text-gray-500 hover:underline">Clear</a>
                 @endif
             </form>
-        </x-ui.card>
+        </x-ui.search-bar>
 
         <x-ui.card>
             <div class="mb-4 flex flex-wrap items-center justify-between gap-2">

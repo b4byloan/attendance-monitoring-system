@@ -92,7 +92,8 @@
         title="Delete {{ $subject->name }}?"
         form-action="{{ route('admin.subjects.destroy', $subject) }}"
         form-method="DELETE"
-        confirm-label="Yes, delete">
+        confirm-label="Yes, delete"
+        :countdown="5">
         Subjects with existing attendance records cannot be deleted; deactivate them instead.
     </x-ui.confirm-modal>
 

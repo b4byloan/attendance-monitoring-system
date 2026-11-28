@@ -1,6 +1,6 @@
 <x-layout title="Manage Students" :unread-count="$unreadCount" :recent-notifications="$recentNotifications">
 
-    <x-ui.card class="mb-6">
+    <x-ui.search-bar flush>
         <form method="GET" class="flex flex-wrap gap-3 items-end">
             <div class="flex-1 min-w-[200px]">
                 <label class="block text-xs text-gray-500 mb-1">Search</label>
@@ -13,10 +13,10 @@
             <x-ui.button type="submit" variant="secondary">Search</x-ui.button>
             <x-ui.button type="button" onclick="document.getElementById('add-student-modal').showModal()"><x-ui.icon name="plus" class="h-4 w-4" /> Add Student</x-ui.button>
             @if (request('search'))
-                <a href="{{ route('admin.students.index') }}" class="text-sm text-gray-500 hover:underline pb-2">Clear</a>
+                <a href="{{ route('admin.students.index') }}" class="text-sm text-gray-500 hover:underline">Clear</a>
             @endif
         </form>
-    </x-ui.card>
+    </x-ui.search-bar>
 
     <x-ui.card>
         <x-ui.table>
@@ -46,7 +46,7 @@
                         <td class="px-4 py-3">
                             @if ($student->user?->email)
                                 <span class="flex flex-wrap items-center gap-2">
-                                    {{ $student->user->email }}
+                                    <span class="min-w-0 break-all">{{ $student->user->email }}</span>
                                     <x-ui.copy-button :value="$student->user->email" what="email" :icon-only="true" />
                                 </span>
                             @else
@@ -58,15 +58,17 @@
                                 {{ ucfirst($student->status) }}
                             </x-ui.badge>
                         </td>
-                        <td class="px-4 py-3 space-x-2 text-sm whitespace-nowrap">
-                            <a href="{{ route('admin.students.show', $student) }}" class="text-indigo-600 hover:underline">View/Edit</a>
-                            <button type="button" onclick="document.getElementById('qr-modal-{{ $student->id }}').showModal()" class="text-purple-600 hover:underline">QR</button>
-                            <button type="button" onclick="document.getElementById('status-modal-{{ $student->id }}').showModal()" class="text-amber-600 hover:underline">
-                                {{ $student->status === 'active' ? 'Deactivate' : 'Activate' }}
-                            </button>
-                            <button type="button" onclick="document.getElementById('delete-modal-{{ $student->id }}').showModal()" class="text-red-600 hover:underline">
-                                Delete
-                            </button>
+                        <td class="px-4 py-3 text-sm">
+                            <div class="flex flex-wrap items-center gap-x-3 gap-y-1">
+                                <a href="{{ route('admin.students.show', $student) }}" class="whitespace-nowrap text-indigo-600 hover:underline">View/Edit</a>
+                                <button type="button" onclick="document.getElementById('qr-modal-{{ $student->id }}').showModal()" class="whitespace-nowrap text-purple-600 hover:underline">QR</button>
+                                <button type="button" onclick="document.getElementById('status-modal-{{ $student->id }}').showModal()" class="whitespace-nowrap text-amber-600 hover:underline">
+                                    {{ $student->status === 'active' ? 'Deactivate' : 'Activate' }}
+                                </button>
+                                <button type="button" onclick="document.getElementById('delete-modal-{{ $student->id }}').showModal()" class="whitespace-nowrap text-red-600 hover:underline">
+                                    Delete
+                                </button>
+                            </div>
                         </td>
                     </tr>
                 @empty
@@ -103,7 +105,8 @@
             title="Delete {{ $student->full_name }}?"
             form-action="{{ route('admin.students.destroy', $student) }}"
             form-method="DELETE"
-            confirm-label="Yes, delete">
+            confirm-label="Yes, delete"
+            :countdown="5">
             This only works if this student has no attendance history. Otherwise, deactivating them is the correct option instead.
         </x-ui.confirm-modal>
     @endforeach

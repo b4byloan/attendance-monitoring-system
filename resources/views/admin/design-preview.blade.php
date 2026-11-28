@@ -71,7 +71,7 @@
         </button>
     </x-ui.card>
 
-    <x-ui.confirm-modal id="demo-modal" title="Delete this item?" form-action="#" confirm-label="Yes, delete">
+    <x-ui.confirm-modal id="demo-modal" title="Delete this item?" form-action="#" confirm-label="Yes, delete" :countdown="5">
         This is just a preview — nothing will actually be deleted.
     </x-ui.confirm-modal>
 

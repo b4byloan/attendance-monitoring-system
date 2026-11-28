@@ -18,6 +18,17 @@
     </x-ui.form-field>
     @error('description')<p class="text-red-600 text-xs mt-1">{{ $message }}</p>@enderror
 </div>
+<div>
+    <label class="block text-sm font-medium text-gray-700 mb-1">Announcement Image (optional)</label>
+    @if (! empty($announcement?->image_path))
+        <img src="{{ asset('storage/' . $announcement->image_path) }}" alt=""
+             class="mb-2 h-24 w-auto rounded border border-gray-200 object-cover">
+    @endif
+    <input type="file" name="image" accept="image/*"
+           class="w-full rounded-lg border border-gray-300 px-3 py-2 text-sm focus:outline-none focus:ring-2 focus:ring-indigo-500">
+    <p class="mt-1 text-xs text-gray-500">Shown on announcement cards. JPG, PNG, GIF, BMP or WebP, maximum 5 MB.</p>
+    @error('image')<p class="text-red-600 text-xs mt-1">{{ $message }}</p>@enderror
+</div>
 
 @if ($allowSchoolWide)
     <div>

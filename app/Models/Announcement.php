@@ -15,6 +15,7 @@ class Announcement extends Model
     protected $fillable = [
         'title',
         'description',
+        'image_path',
         'section_id',
         'author_id',
         'publish_date',

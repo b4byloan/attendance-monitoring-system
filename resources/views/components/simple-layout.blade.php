@@ -19,8 +19,8 @@
                 <x-ui.icon name="school" class="school-brand-icon h-5 w-5" />
             </span>
             <span class="inline-grid overflow-hidden">
-                <span class="col-start-1 row-start-1 transition-transform duration-300 ease-in-out group-hover:-translate-y-full group-focus-visible:-translate-y-full motion-reduce:transition-none">School System</span>
-                <span aria-hidden="true" class="col-start-1 row-start-1 translate-y-full transition-transform duration-300 ease-in-out group-hover:translate-y-0 group-focus-visible:translate-y-0 motion-reduce:transition-none">Go to homepage</span>
+                <span class="col-start-1 row-start-1 transition-transform duration-300 ease-in-out group-hover:-translate-y-full group-focus-visible:-translate-y-full motion-reduce:transition-none">Student Dashboard</span>
+                <span aria-hidden="true" class="col-start-1 row-start-1 translate-y-full transition-transform duration-300 ease-in-out group-hover:translate-y-0 group-focus-visible:translate-y-0 motion-reduce:transition-none">Go To Homepage</span>
             </span>
         </a>
         <div class="flex items-center gap-4">
