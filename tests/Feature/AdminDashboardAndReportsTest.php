@@ -81,12 +81,12 @@ it('counts only active students in the dashboard present and absent statistics',
         ->assertSee('2 active')
         ->assertSee('>1</p>', false)
         ->assertSee('50% of active students')
-        ->assertSee('bg-indigo-50', false)
-        ->assertSee('bg-green-50', false)
-        ->assertSee('bg-red-50', false)
-        ->assertSee('bg-emerald-50', false)
-        ->assertSee('bg-purple-50', false)
-        ->assertSee('bg-amber-50', false);
+        ->assertSee('bg-indigo-100', false)
+        ->assertSee('bg-green-100', false)
+        ->assertSee('bg-red-100', false)
+        ->assertSee('bg-emerald-100', false)
+        ->assertSee('bg-purple-100', false)
+        ->assertSee('bg-amber-100', false);
 });
 
 it('shows a grade level column with sorting on the users students tab', function () {

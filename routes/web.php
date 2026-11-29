@@ -60,6 +60,9 @@ Route::middleware('auth')->group(function () {
     Route::post('/verify-otp/cancel', [OtpController::class, 'cancel'])->name('otp.cancel');
     Route::get('/account-settings', [AccountSettingsController::class, 'edit'])->name('account-settings.edit');
     Route::put('/account-settings', [AccountSettingsController::class, 'update'])->name('account-settings.update');
+    Route::post('/account-settings/email/verify', [AccountSettingsController::class, 'verifyEmail'])->name('account-settings.email.verify')->middleware('throttle:10,1');
+    Route::post('/account-settings/email/resend', [AccountSettingsController::class, 'resendEmail'])->name('account-settings.email.resend')->middleware('throttle:3,1');
+    Route::delete('/account-settings/email', [AccountSettingsController::class, 'cancelEmail'])->name('account-settings.email.cancel');
     Route::middleware('role:admin,sub_admin,guard')->prefix('scanner')->name('scanner.')->group(function () {
         Route::get('/', [ScannerController::class, 'index'])->name('index');
         Route::post('/verify', [ScannerController::class, 'verify'])->name('verify');
@@ -153,6 +156,7 @@ Route::middleware('auth')->group(function () {
 Route::middleware('role:student')->prefix('student')->name('student.')->group(function () {
     Route::get('/dashboard', [StudentPortalController::class, 'dashboard'])->name('dashboard');
     Route::get('/attendance', [StudentPortalController::class, 'attendance'])->name('attendance');
+    Route::get('/announcements', [StudentPortalController::class, 'announcements'])->name('announcements');
     Route::redirect('/profile', '/account-settings')->name('profile');
     Route::post('/link-requests/{linkRequest}/accept', [StudentPortalController::class, 'acceptLinkRequest'])->name('link-requests.accept');
     Route::post('/link-requests/{linkRequest}/deny', [StudentPortalController::class, 'denyLinkRequest'])->name('link-requests.deny');

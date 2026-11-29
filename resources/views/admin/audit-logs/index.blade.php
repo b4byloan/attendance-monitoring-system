@@ -18,7 +18,7 @@
             </div>
             <div>
                 <label class="block text-xs text-gray-500 mb-1">Action</label>
-                <select name="action" class="w-full border border-gray-300 rounded-lg px-3 py-2 text-sm focus:outline-none focus:ring-2 focus:ring-indigo-500">
+                <select name="action" class="w-full border border-gray-300 rounded-lg px-3 py-2 text-sm focus:outline-none focus:ring-2 focus:ring-emerald-500">
                     <option value="">All</option>
                     @foreach ($actions as $a)
                         <option value="{{ $a }}" @selected(request('action') === $a)>{{ $a }}</option>
@@ -28,7 +28,7 @@
             <div>
                 <label class="block text-xs text-gray-500 mb-1">Date</label>
                 <input type="date" name="date" value="{{ request('date') }}"
-                       class="w-full border border-gray-300 rounded-lg px-3 py-2 text-sm focus:outline-none focus:ring-2 focus:ring-indigo-500">
+                       class="w-full border border-gray-300 rounded-lg px-3 py-2 text-sm focus:outline-none focus:ring-2 focus:ring-emerald-500">
             </div>
             <div class="sm:col-span-4 flex gap-2">
                 <x-ui.button type="submit">Apply Filters</x-ui.button>
@@ -65,7 +65,7 @@
                         <td class="px-4 py-3 text-sm">
                             @if ($log->subject_type)
                                 @if ($url)
-                                    <a href="{{ $url }}" class="text-indigo-600 hover:underline">{{ $log->subject_type }} #{{ $log->subject_id }}</a>
+                                    <a href="{{ $url }}" class="text-emerald-600 hover:underline">{{ $log->subject_type }} #{{ $log->subject_id }}</a>
                                 @else
                                     {{ $log->subject_type }} #{{ $log->subject_id }}
                                 @endif
@@ -76,7 +76,7 @@
                         <td class="px-4 py-3 text-sm text-gray-400"><x-ui.optional-value :value="$log->ip_address" /></td>
                         <td class="px-4 py-3 text-sm">
                             <button type="button" onclick="document.getElementById('audit-log-modal-{{ $log->id }}').showModal()"
-                                    class="text-indigo-600 hover:underline">View</button>
+                                    class="text-emerald-600 hover:underline">View</button>
                         </td>
                     </tr>
                 @empty
@@ -94,7 +94,7 @@
         <dialog id="audit-log-modal-{{ $log->id }}" class="w-full max-w-lg rounded-lg p-0 shadow-xl backdrop:bg-black/40">
             <div class="relative p-6">
                 <button type="button" onclick="document.getElementById('audit-log-modal-{{ $log->id }}').close()" aria-label="Close dialog"
-                        class="absolute left-3 top-3 inline-flex h-8 w-8 items-center justify-center rounded-full text-gray-400 transition hover:bg-gray-100 hover:text-gray-700 focus:outline-none focus:ring-2 focus:ring-indigo-500">
+                        class="absolute left-3 top-3 inline-flex h-8 w-8 items-center justify-center rounded-full text-gray-400 transition hover:bg-gray-100 hover:text-gray-700 focus:outline-none focus:ring-2 focus:ring-emerald-500">
                     <x-ui.icon name="x" class="h-4 w-4" />
                 </button>
 
@@ -128,7 +128,7 @@
                         <dd class="mt-0.5 font-medium">
                             @if ($log->subject_type)
                                 @if ($url)
-                                    <a href="{{ $url }}" class="text-indigo-600 hover:underline">{{ $log->subject_type }} #{{ $log->subject_id }}</a>
+                                    <a href="{{ $url }}" class="text-emerald-600 hover:underline">{{ $log->subject_type }} #{{ $log->subject_id }}</a>
                                 @else
                                     {{ $log->subject_type }} #{{ $log->subject_id }}
                                 @endif

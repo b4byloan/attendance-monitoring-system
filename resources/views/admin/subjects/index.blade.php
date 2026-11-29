@@ -44,7 +44,7 @@
                         </td>
                         <td class="px-4 py-3 text-sm">
                             <div class="flex flex-wrap items-center gap-x-3 gap-y-1">
-                                <a href="{{ route('admin.subjects.show', $subject) }}" class="whitespace-nowrap text-indigo-600 hover:underline">View/Edit</a>
+                                <a href="{{ route('admin.subjects.show', $subject) }}" class="whitespace-nowrap text-emerald-600 hover:underline">View/Edit</a>
                                 <button type="button" onclick="document.getElementById('subject-status-modal-{{ $subject->id }}').showModal()" class="whitespace-nowrap text-amber-600 hover:underline">
                                     {{ $subject->isActive() ? 'Deactivate' : 'Activate' }}
                                 </button>

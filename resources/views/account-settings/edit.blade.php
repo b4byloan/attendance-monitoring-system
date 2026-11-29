@@ -86,23 +86,24 @@
 
             <div>
                 <label for="email" class="mb-1 block text-sm font-medium text-gray-700">Email</label>
-                <input type="email" id="email" name="email" value="{{ old('email', $user->email) }}" required
-                       class="w-full rounded-lg border border-gray-300 px-3 py-2 text-sm focus:outline-none focus:ring-2 focus:ring-emerald-500">
+                @if ($user->isAdmin())
+                    <input type="email" id="email" name="email" value="{{ old('email', $user->email) }}" required
+                           class="w-full rounded-lg border border-gray-300 px-3 py-2 text-sm focus:outline-none focus:ring-2 focus:ring-emerald-500">
+                    <p class="mt-1 text-xs text-gray-500">Changing this address emails a verification code to the new address. Your login email only changes after you enter that code.</p>
+                @else
+                    <input type="email" id="email" value="{{ $user->email }}" readonly disabled
+                           class="w-full cursor-not-allowed rounded-lg border border-gray-200 bg-gray-50 px-3 py-2 text-sm text-gray-500">
+                    <p class="mt-1 text-xs text-gray-500">Your email address is used to sign in and cannot be changed here. Contact an administrator if it needs to be updated.</p>
+                @endif
             </div>
 
             <hr class="border-gray-100">
             <p class="text-sm text-gray-500">Leave the password fields blank to keep your current password.</p>
 
             <div>
-                <label for="current_password" class="mb-1 block text-sm font-medium text-gray-700">Current Password</label>
-                <x-ui.password-input name="current_password" id="current_password" autocomplete="current-password" />
-                <p class="mt-1 text-xs text-gray-500">Required when changing your email or setting a new password.</p>
-            </div>
-
-            <div>
                 <label for="new_password" class="mb-1 block text-sm font-medium text-gray-700">New Password</label>
                 <x-ui.password-input name="new_password" id="new_password" />
-                <p class="mt-1 text-xs text-gray-500">At least 8 characters. Confirmation must match.</p>
+                <p class="mt-1 text-xs text-gray-500">Use at least 8 characters with uppercase and lowercase letters, a number, and a special character.</p>
             </div>
 
             <div>
@@ -113,5 +114,49 @@
             <x-ui.button type="submit">Save Changes</x-ui.button>
         </form>
     </x-ui.card>
+
+    @if ($user->isAdmin() && $pendingEmailChange)
+        <x-ui.card title="Verify your new email" class="mt-6">
+            <div class="flex items-start gap-3">
+                <span class="flex h-9 w-9 shrink-0 items-center justify-center rounded-full bg-amber-100 text-amber-700">
+                    <x-ui.icon name="mail" class="h-4 w-4" />
+                </span>
+                <div class="min-w-0">
+                    <p class="text-sm text-gray-700">
+                        We sent a {{ \App\Services\OtpService::CODE_LENGTH }}-digit code to
+                        <span class="font-semibold text-gray-900 break-all">{{ $pendingEmailChange }}</span>.
+                        Enter it below to finish changing your login email.
+                    </p>
+
+                    <form method="POST" action="{{ route('account-settings.email.verify') }}" class="mt-4 flex flex-wrap items-end gap-3">
+                        @csrf
+                        <div class="min-w-[180px] flex-1">
+                            <label for="email_code" class="mb-1 block text-xs font-medium text-gray-600">Verification code</label>
+                            <input id="email_code" name="email_code" type="text" inputmode="numeric" autocomplete="one-time-code"
+                                   maxlength="{{ \App\Services\OtpService::CODE_LENGTH }}" required
+                                   class="w-full rounded-lg border border-gray-300 px-3 py-2 text-sm tracking-[0.4em] focus:outline-none focus:ring-2 focus:ring-emerald-500">
+                        </div>
+                        <x-ui.button type="submit">Verify email</x-ui.button>
+                    </form>
+
+                    @error('email_code')
+                        <p class="mt-2 text-xs font-medium text-red-600">{{ $message }}</p>
+                    @enderror
+
+                    <div class="mt-3 flex flex-wrap gap-4 text-sm">
+                        <form method="POST" action="{{ route('account-settings.email.resend') }}">
+                            @csrf
+                            <button type="submit" class="font-semibold text-emerald-700 hover:text-emerald-900">Resend code</button>
+                        </form>
+                        <form method="POST" action="{{ route('account-settings.email.cancel') }}">
+                            @csrf
+                            @method('DELETE')
+                            <button type="submit" class="text-gray-500 hover:text-gray-700">Cancel email change</button>
+                        </form>
+                    </div>
+                </div>
+            </div>
+        </x-ui.card>
+    @endif
 
 </x-dynamic-component>

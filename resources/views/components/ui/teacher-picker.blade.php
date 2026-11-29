@@ -20,7 +20,7 @@
                 <label data-teacher-option data-teacher-search="{{ \Illuminate\Support\Str::lower($teacher->name.' '.$teacher->email) }}"
                        class="flex items-center gap-2 text-sm text-gray-700">
                     <input type="checkbox" name="{{ $name }}[]" value="{{ $teacher->id }}"
-                           @checked(in_array($teacher->id, (array) $selected)) class="h-4 w-4 shrink-0 rounded border-gray-300 text-indigo-600 focus:ring-indigo-500">
+                           @checked(in_array($teacher->id, (array) $selected)) class="h-4 w-4 shrink-0 rounded border-gray-300 text-emerald-600 focus:ring-emerald-500">
                     <span class="min-w-0 break-words">{{ $teacher->name }}</span>
                     <span class="ml-auto shrink-0 text-xs text-gray-400">{{ $teacher->roleLabel() }}</span>
                 </label>

@@ -25,7 +25,7 @@
 
         <form method="POST" action="{{ route('notifications.mark-all-read') }}" class="mb-4">
             @csrf
-            <button class="text-base text-blue-600 hover:underline">Mark all as read</button>
+            <button class="text-base text-emerald-600 hover:underline">Mark all as read</button>
         </form>
 
         <div class="space-y-3">
@@ -40,7 +40,7 @@
                 @endphp
 
                 @if ($canRespond)
-                    <div class="min-w-0 break-words rounded-lg bg-white p-4 shadow sm:p-5 {{ $n->read_at ? '' : 'border-l-4 border-blue-500' }}">
+                    <div class="min-w-0 break-words rounded-lg bg-white p-4 shadow sm:p-5 {{ $n->read_at ? '' : 'border-l-4 border-emerald-500' }}">
                         <p class="text-base font-semibold leading-6 {{ $n->read_at ? 'text-gray-600' : 'text-gray-900' }}">{{ $n->data['title'] }}</p>
                         <p class="mt-1 text-base leading-6 text-gray-600">{{ $n->data['message'] }}</p>
                         <p class="mt-2 text-sm text-gray-500">{{ $n->created_at->diffForHumans() }}</p>
@@ -58,7 +58,7 @@
                     </div>
                 @else
                     <a href="{{ route('notifications.read', $n->id) }}"
-                       class="block min-w-0 break-words rounded-lg bg-white p-4 shadow sm:p-5 {{ $n->read_at ? '' : 'border-l-4 border-blue-500' }}">
+                       class="block min-w-0 break-words rounded-lg bg-white p-4 shadow sm:p-5 {{ $n->read_at ? '' : 'border-l-4 border-emerald-500' }}">
                         <p class="text-base font-semibold leading-6 {{ $n->read_at ? 'text-gray-600' : 'text-gray-900' }}">{{ $n->data['title'] }}</p>
                         <p class="mt-1 text-base leading-6 text-gray-600">{{ $n->data['message'] }}</p>
                         <p class="mt-2 text-sm text-gray-500">{{ $n->created_at->diffForHumans() }}</p>

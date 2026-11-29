@@ -15,6 +15,20 @@ return Application::configure(basePath: dirname(__DIR__))
         health: '/up',
     )
     ->withMiddleware(function (Middleware $middleware): void {
+        // The ngrok agent forwards requests to Herd from the local machine, so
+        // only loopback proxies are trusted. This lets Laravel read the
+        // X-Forwarded-Proto/Host headers ngrok sends and generate https URLs
+        // without forcing HTTPS or a hard-coded tunnel URL. Trusting loopback
+        // also means a direct request from this machine could spoof those
+        // headers, but requests from other hosts cannot.
+        $middleware->trustProxies(
+            at: ['127.0.0.1', '::1'],
+            headers: Request::HEADER_X_FORWARDED_FOR
+                | Request::HEADER_X_FORWARDED_HOST
+                | Request::HEADER_X_FORWARDED_PORT
+                | Request::HEADER_X_FORWARDED_PROTO,
+        );
+
         $middleware->alias([
             'role' => EnsureUserHasRole::class,
         ]);

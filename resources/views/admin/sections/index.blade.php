@@ -45,7 +45,7 @@
                                     <span>{{ $teacher->name }}</span>
 
                                     @if (! $loop->last)
-                                        <span class="mx-2 px-1.5 py-0.5 text-xs font-bold text-indigo-700" aria-hidden="true">::</span>
+                                        <span class="mx-2 px-1.5 py-0.5 text-xs font-bold text-emerald-700" aria-hidden="true">::</span>
                                     @endif
                                 @empty
                                     <x-ui.optional-value fallback="Unassigned" />
@@ -60,7 +60,7 @@
                         </td>
                         <td class="px-4 py-3 text-sm">
                             <div class="flex flex-wrap items-center gap-x-3 gap-y-1">
-                                <a href="{{ route('admin.sections.show', $section) }}" class="whitespace-nowrap text-indigo-600 hover:underline">View/Edit</a>
+                                <a href="{{ route('admin.sections.show', $section) }}" class="whitespace-nowrap text-emerald-600 hover:underline">View/Edit</a>
                                 <button type="button" onclick="document.getElementById('status-modal-{{ $section->id }}').showModal()" class="whitespace-nowrap text-amber-600 hover:underline">{{ $section->status === 'active' ? 'Deactivate' : 'Activate' }}</button>
                             </div>
                         </td>

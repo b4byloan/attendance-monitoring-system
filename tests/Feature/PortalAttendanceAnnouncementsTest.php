@@ -107,7 +107,7 @@ it('shows subject attendance with present and away states on the guardian portal
         ->assertSee('Away');
 });
 
-it('lists every announcement on the parent dashboard with a view more modal', function () {
+it('lists every announcement on the parent dashboard as cards', function () {
     [, $student, $guardianUser, $guardian] = portalAttendanceFixture();
 
     foreach (range(1, 3) as $index) {
@@ -127,10 +127,42 @@ it('lists every announcement on the parent dashboard with a view more modal', fu
         ->assertSee('Announcement 1')
         ->assertSee('Announcement 2')
         ->assertSee('Announcement 3')
-        ->assertSee('View more')
-        ->assertSee('announcement-modal', false)
-        ->assertSee('announcement-prev', false)
-        ->assertSee('announcement-next', false)
+        ->assertSee('Read full announcement')
+        ->assertDontSee('announcement-modal', false)
         ->assertSee('Full body of announcement 1', false)
-        ->assertSee('grid-cols-[minmax(0,1fr)_auto]', false);
+        ->assertSee('grid gap-4 sm:grid-cols-2', false);
+});
+
+it('shows a dedicated announcements page to students', function () {
+    [$studentUser, $student] = portalAttendanceFixture();
+
+    Announcement::create([
+        'title' => 'Student Notice',
+        'description' => 'This announcement is for students.',
+        'author_id' => $studentUser->id,
+        'section_id' => $student->section_id,
+        'publish_date' => '2026-11-26',
+        'status' => 'published',
+    ]);
+
+    $this->actingAs($studentUser)
+        ->get(route('student.announcements'))
+        ->assertOk()
+        ->assertSee('Announcements')
+        ->assertSee('Student Notice')
+        ->assertSee('This announcement is for students.');
+});
+
+it('shows a role-aware dashboard header in the portals', function () {
+    [$studentUser, $student, $guardianUser] = portalAttendanceFixture();
+
+    $this->actingAs($studentUser)
+        ->get(route('student.dashboard'))
+        ->assertOk()
+        ->assertSee('Student Dashboard');
+
+    $this->actingAs($guardianUser)
+        ->get(route('parent.students.dashboard', $student))
+        ->assertOk()
+        ->assertSee('Guardian Dashboard');
 });

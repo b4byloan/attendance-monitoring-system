@@ -47,11 +47,12 @@ class GuardianController extends Controller
         return redirect()->route('admin.guardians.show', $guardian)->with('success', 'Guardian updated.');
     }
 
-    public function destroy(Guardian $guardian)
+    public function destroy(Request $request, Guardian $guardian)
     {
         $guardian->delete();
 
-        return redirect()->route('admin.users.index', ['tab' => 'guardians'])->with('success', 'Guardian deleted.');
+        return $this->redirectAfterForm($request, route('admin.users.index', ['tab' => 'guardians']))
+            ->with('success', 'Guardian deleted.');
     }
 
     public function linkStudent(Request $request, Guardian $guardian)

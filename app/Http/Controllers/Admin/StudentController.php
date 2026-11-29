@@ -180,7 +180,7 @@ class StudentController extends Controller
         return back()->with('success', 'Status updated.');
     }
 
-    public function destroy(Student $student)
+    public function destroy(Request $request, Student $student)
     {
         // App-level check for a friendly message. The database itself already
         // refuses this at the schema level (no cascade on attendance_records),
@@ -191,7 +191,10 @@ class StudentController extends Controller
 
         $student->delete();
 
-        return redirect()->route('admin.students.index')->with('success', 'Student deleted.');
+        // Deletes triggered from the Users screen carry a redirect_to value so
+        // the admin stays on that tab instead of jumping to Manage Students.
+        return $this->redirectAfterForm($request, route('admin.students.index'))
+            ->with('success', 'Student deleted.');
     }
 
     public function resetPassword(Student $student)

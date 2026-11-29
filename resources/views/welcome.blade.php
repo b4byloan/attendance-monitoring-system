@@ -1,186 +1,139 @@
-<!DOCTYPE html>
-<html lang="{{ str_replace('_', '-', app()->getLocale()) }}">
-<head>
-    <meta charset="UTF-8">
-    <meta name="viewport" content="width=device-width, initial-scale=1.0">
-    <meta name="theme-color" content="#064e3b">
-    <title>{{ $schoolSettings->school_name }} | School Attendance</title>
-    <script src="https://cdn.tailwindcss.com"></script>
-    <style>
-        html { scroll-behavior: smooth; }
-        @keyframes fade-in {
-            from { opacity: 0; transform: translateY(18px); }
-            to { opacity: 1; transform: translateY(0); }
-        }
-        .fade-in { animation: fade-in .65s ease-out both; }
-        .fade-in-delay { animation-delay: .15s; }
-        @media (prefers-reduced-motion: reduce) {
-            html { scroll-behavior: auto; }
-            .fade-in { animation: none; }
-        }
-    </style>
-</head>
-<body class="bg-slate-50 text-slate-800 antialiased">
-    <div class="border-b border-emerald-950 bg-emerald-950 text-sm text-white">
-        <div class="mx-auto flex max-w-7xl flex-col gap-1 px-5 py-2 sm:flex-row sm:items-center sm:justify-between sm:px-8">
-            <span>Official School Attendance Portal</span>
-            <span>{{ $schoolSettings->academic_year ? 'School Year ' . $schoolSettings->academic_year : 'Public School Portal' }}</span>
-        </div>
-    </div>
+<x-public-layout title="Home" :school-settings="$schoolSettings" active="home">
 
-    <header class="relative border-b border-slate-200 bg-white">
-        <nav class="mx-auto flex max-w-7xl items-center justify-between gap-3 px-5 py-4 sm:px-8" aria-label="Main navigation">
-            <a href="{{ url('/') }}" class="flex min-w-0 items-center gap-3">
-                @if ($schoolSettings->school_logo_path)
-                    <img src="{{ asset('storage/' . $schoolSettings->school_logo_path) }}"
-                         alt="{{ $schoolSettings->school_name }} logo"
-                         class="h-11 w-11 shrink-0 rounded-full object-contain sm:h-14 sm:w-14">
-                @else
-                    <span class="flex h-11 w-11 shrink-0 items-center justify-center rounded-full bg-emerald-700 text-white sm:h-14 sm:w-14">
-                        <x-ui.icon name="school" class="h-6 w-6 sm:h-7 sm:w-7" />
-                    </span>
-                @endif
-                <span class="min-w-0">
-                    <span class="block truncate text-base font-bold leading-tight text-emerald-950 sm:text-xl">{{ $schoolSettings->school_name }}</span>
-                    <span class="hidden text-xs font-semibold uppercase tracking-wider text-slate-500 sm:block">Attendance Monitoring System</span>
-                </span>
-            </a>
+    {{-- Hero --}}
+    <section class="relative overflow-hidden bg-gradient-to-br from-emerald-950 via-emerald-900 to-teal-900">
+        <div class="pointer-events-none absolute -right-24 -top-24 h-72 w-72 rounded-full bg-emerald-400/10 blur-3xl" aria-hidden="true"></div>
+        <div class="pointer-events-none absolute -bottom-32 -left-20 h-72 w-72 rounded-full bg-teal-300/10 blur-3xl" aria-hidden="true"></div>
 
-            <div class="hidden shrink-0 items-center gap-1 lg:flex lg:gap-2">
-                <a href="#announcements" class="rounded-md px-3 py-2 text-sm font-semibold text-emerald-900 transition hover:bg-emerald-50">
-                    Announcements
-                </a>
-                <a href="{{ route('school-history') }}" class="rounded-md px-3 py-2 text-sm font-semibold text-emerald-900 transition hover:bg-emerald-50">
-                    History of the School
-                </a>
-                <a href="{{ route('teachers') }}" class="rounded-md px-3 py-2 text-sm font-semibold text-emerald-900 transition hover:bg-emerald-50">
-                    Teachers
-                </a>
-                <a href="#about-us" class="rounded-md px-3 py-2 text-sm font-semibold text-emerald-900 transition hover:bg-emerald-50">
-                    About Us
-                </a>
-                @auth
-                    <a href="{{ route(auth()->user()->dashboardRoute()) }}"
-                       class="rounded-md bg-emerald-700 px-5 py-2.5 text-sm font-semibold text-white transition hover:bg-emerald-800 focus:outline-none focus:ring-2 focus:ring-emerald-600 focus:ring-offset-2">
-                        Go to Dashboard
+        <div class="relative mx-auto grid max-w-7xl items-center gap-12 px-5 py-16 sm:px-8 lg:grid-cols-[1.15fr_.85fr] lg:py-24">
+            <div class="fade-in">
+                <p class="inline-flex items-center gap-2 rounded-full border border-emerald-400/40 bg-emerald-800/60 px-3.5 py-1.5 text-xs font-bold uppercase tracking-[0.18em] text-emerald-100">
+                    <span class="h-1.5 w-1.5 rounded-full bg-yellow-300"></span>
+                    Official School Service Portal
+                </p>
+                <h1 class="mt-5 max-w-3xl text-4xl font-bold leading-tight text-white sm:text-5xl lg:text-[3.4rem]">
+                    Reliable attendance records for every learner
+                </h1>
+                <p class="mt-5 max-w-2xl text-lg leading-8 text-emerald-100">
+                    Supporting daily school operations through accurate QR attendance, organized student records, timely notifications, and accessible reports.
+                </p>
+                <div class="mt-8 flex flex-col gap-3 sm:flex-row">
+                    <a href="{{ auth()->check() ? route(auth()->user()->dashboardRoute()) : route('login') }}"
+                       class="rounded-md bg-emerald-600 px-6 py-3 text-center font-bold text-white shadow-lg shadow-emerald-950/30 transition hover:bg-emerald-500 focus:outline-none focus:ring-2 focus:ring-emerald-300 focus:ring-offset-2 focus:ring-offset-emerald-900">
+                        {{ auth()->check() ? 'Open My Dashboard' : 'Open School Portal' }}
                     </a>
-                @else
-                    <a href="{{ route('login') }}"
-                       class="rounded-md bg-emerald-700 px-5 py-2.5 text-sm font-semibold text-white transition hover:bg-emerald-800 focus:outline-none focus:ring-2 focus:ring-emerald-600 focus:ring-offset-2">
-                        Portal Login
+                    <a href="#services"
+                       class="rounded-md border border-emerald-300/70 px-6 py-3 text-center font-semibold text-white transition hover:bg-white/10">
+                        View Services
                     </a>
-                @endauth
-            </div>
-
-            <button id="mobile-menu-button" type="button"
-                    class="flex shrink-0 items-center justify-center rounded-md border border-slate-300 p-2 text-emerald-950 transition hover:bg-emerald-50 focus:outline-none focus:ring-2 focus:ring-emerald-600 lg:hidden"
-                    aria-controls="mobile-menu" aria-expanded="false" aria-label="Open navigation menu">
-                <svg id="mobile-menu-open-icon" class="h-6 w-6" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" aria-hidden="true">
-                    <path stroke-linecap="round" d="M4 6h16M4 12h16M4 18h16"/>
-                </svg>
-                <svg id="mobile-menu-close-icon" class="hidden h-6 w-6" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" aria-hidden="true">
-                    <path stroke-linecap="round" d="M6 6l12 12M18 6L6 18"/>
-                </svg>
-            </button>
-        </nav>
-
-        <div id="mobile-menu" class="hidden border-t border-slate-200 bg-white px-5 py-3 shadow-lg sm:px-8 lg:hidden">
-            <div class="mx-auto flex max-w-7xl flex-col gap-1">
-                <a href="#announcements" class="rounded-md px-3 py-3 text-sm font-semibold text-emerald-900 hover:bg-emerald-50">Announcements</a>
-                <a href="{{ route('school-history') }}" class="rounded-md px-3 py-3 text-sm font-semibold text-emerald-900 hover:bg-emerald-50">History of the School</a>
-                <a href="{{ route('teachers') }}" class="rounded-md px-3 py-3 text-sm font-semibold text-emerald-900 hover:bg-emerald-50">Teachers</a>
-                <a href="#about-us" class="rounded-md px-3 py-3 text-sm font-semibold text-emerald-900 hover:bg-emerald-50">About Us</a>
-                @auth
-                    <a href="{{ route(auth()->user()->dashboardRoute()) }}"
-                       class="mt-2 rounded-md bg-emerald-700 px-4 py-3 text-center text-sm font-semibold text-white hover:bg-emerald-800">
-                        Go to Dashboard
-                    </a>
-                @else
-                    <a href="{{ route('login') }}"
-                       class="mt-2 rounded-md bg-emerald-700 px-4 py-3 text-center text-sm font-semibold text-white hover:bg-emerald-800">
-                        Portal Login
-                    </a>
-                @endauth
-            </div>
-        </div>
-    </header>
-
-    <main>
-        <section class="relative overflow-hidden bg-emerald-900">
-            <div class="absolute inset-y-0 right-0 hidden w-1/3 bg-emerald-950/40 lg:block"></div>
-            <div class="relative mx-auto grid max-w-7xl items-center gap-10 px-5 py-16 sm:px-8 lg:grid-cols-[1.25fr_.75fr] lg:py-24">
-                <div class="fade-in">
-                    <p class="text-sm font-bold uppercase tracking-[0.2em] text-yellow-300">Public School Service Portal</p>
-                    <h1 class="mt-4 max-w-3xl text-4xl font-bold leading-tight text-white sm:text-5xl">
-                        Reliable attendance records for every learner
-                    </h1>
-                    <p class="mt-5 max-w-2xl text-lg leading-8 text-emerald-100">
-                        Supporting daily school operations through accurate QR attendance, organized student records, timely notifications, and accessible reports.
-                    </p>
-                    <div class="mt-8 flex flex-col gap-3 sm:flex-row">
-                        <a href="{{ auth()->check() ? route(auth()->user()->dashboardRoute()) : route('login') }}"
-                           class="rounded-md bg-emerald-700 px-6 py-3 text-center font-bold text-white transition hover:bg-emerald-800 focus:outline-none focus:ring-2 focus:ring-emerald-600 focus:ring-offset-2 focus:ring-offset-emerald-900">
-                            {{ auth()->check() ? 'Open My Dashboard' : 'Open School Portal' }}
-                        </a>
-                        <a href="#services"
-                           class="rounded-md border border-emerald-300 px-6 py-3 text-center font-semibold text-white transition hover:bg-white/10">
-                            View Services
-                        </a>
-                    </div>
                 </div>
 
-                <aside class="fade-in fade-in-delay border-t-4 border-yellow-400 bg-white shadow-xl" aria-label="School information">
-                    <div class="p-6 sm:p-8">
-                        <h2 class="text-xl font-bold text-emerald-950">School Information</h2>
-                        <dl class="mt-5 space-y-5 text-sm">
-                            <div>
-                                <dt class="font-semibold uppercase tracking-wide text-slate-500">School Name</dt>
-                                <dd class="mt-1 font-medium text-slate-800">{{ $schoolSettings->school_name }}</dd>
-                            </div>
-                            @if ($schoolSettings->school_address)
+                <dl class="mt-10 grid max-w-xl grid-cols-2 gap-x-6 gap-y-4 border-t border-white/15 pt-6 text-sm sm:grid-cols-4">
+                    @foreach ([
+                        ['QR Check-in', 'Fast and accurate'],
+                        ['Role Access', 'Secure accounts'],
+                        ['Live Records', 'Up to date'],
+                        ['Guardian Alerts', 'Timely updates'],
+                    ] as $fact)
+                        <div>
+                            <dt class="font-bold text-white">{{ $fact[0] }}</dt>
+                            <dd class="mt-0.5 text-xs text-emerald-200">{{ $fact[1] }}</dd>
+                        </div>
+                    @endforeach
+                </dl>
+            </div>
+
+            <aside class="fade-in fade-in-delay overflow-hidden rounded-xl border border-white/15 bg-white shadow-2xl" aria-label="School information">
+                <div class="border-t-4 border-yellow-400 bg-white p-6 sm:p-8">
+                    <div class="flex items-center gap-4">
+                        @if ($schoolSettings->school_logo_path)
+                            <img src="{{ asset('storage/' . $schoolSettings->school_logo_path) }}"
+                                 alt="{{ $schoolSettings->school_name }} logo"
+                                 class="h-14 w-14 rounded-full object-contain">
+                        @else
+                            <span class="flex h-14 w-14 items-center justify-center rounded-full bg-emerald-700 text-white">
+                                <x-ui.icon name="school" class="h-7 w-7" />
+                            </span>
+                        @endif
+                        <div class="min-w-0">
+                            <h2 class="truncate text-lg font-bold text-emerald-950">{{ $schoolSettings->school_name }}</h2>
+                            <p class="text-xs font-semibold uppercase tracking-wide text-slate-500">School Information</p>
+                        </div>
+                    </div>
+
+                    <dl class="mt-6 space-y-4 text-sm">
+                        @if ($schoolSettings->school_address)
+                            <div class="flex items-start gap-3">
+                                <x-ui.icon name="pin" class="mt-0.5 h-4 w-4 shrink-0 text-emerald-700" />
                                 <div>
                                     <dt class="font-semibold uppercase tracking-wide text-slate-500">Address</dt>
-                                    <dd class="mt-1 leading-6 text-slate-800">{{ $schoolSettings->school_address }}</dd>
+                                    <dd class="mt-0.5 leading-6 text-slate-800">{{ $schoolSettings->school_address }}</dd>
                                 </div>
-                            @endif
-                            @if ($schoolSettings->school_contact_number)
+                            </div>
+                        @endif
+                        @if ($schoolSettings->school_contact_number)
+                            <div class="flex items-start gap-3">
+                                <x-ui.icon name="phone" class="mt-0.5 h-4 w-4 shrink-0 text-emerald-700" />
                                 <div>
                                     <dt class="font-semibold uppercase tracking-wide text-slate-500">Contact Number</dt>
-                                    <dd class="mt-1 text-slate-800">{{ $schoolSettings->school_contact_number }}</dd>
+                                    <dd class="mt-0.5 text-slate-800">{{ $schoolSettings->school_contact_number }}</dd>
                                 </div>
-                            @endif
-                            @if ($schoolSettings->school_email)
-                                <div>
+                            </div>
+                        @endif
+                        @if ($schoolSettings->school_email)
+                            <div class="flex items-start gap-3">
+                                <x-ui.icon name="mail" class="mt-0.5 h-4 w-4 shrink-0 text-emerald-700" />
+                                <div class="min-w-0">
                                     <dt class="font-semibold uppercase tracking-wide text-slate-500">Email</dt>
-                                    <dd class="mt-1 break-all text-emerald-700">{{ $schoolSettings->school_email }}</dd>
+                                    <dd class="mt-0.5 break-all text-emerald-700">{{ $schoolSettings->school_email }}</dd>
                                 </div>
-                            @endif
-                        </dl>
-                    </div>
-                </aside>
-            </div>
-        </section>
+                            </div>
+                        @endif
+                        @if ($schoolSettings->academic_year)
+                            <div class="flex items-start gap-3">
+                                <x-ui.icon name="calendar" class="mt-0.5 h-4 w-4 shrink-0 text-emerald-700" />
+                                <div>
+                                    <dt class="font-semibold uppercase tracking-wide text-slate-500">School Year</dt>
+                                    <dd class="mt-0.5 text-slate-800">{{ $schoolSettings->academic_year }}</dd>
+                                </div>
+                            </div>
+                        @endif
+                    </dl>
+                </div>
+            </aside>
+        </div>
+    </section>
 
-        <section id="announcements" class="border-b border-slate-200 bg-white px-5 py-16 sm:px-8">
-            <div class="mx-auto max-w-7xl">
+    {{-- Announcements --}}
+    <section id="announcements" class="scroll-mt-24 border-b border-slate-200 bg-slate-50 px-5 py-16 sm:px-8 sm:py-20">
+        <div class="mx-auto max-w-7xl">
+            <div class="flex flex-col gap-4 sm:flex-row sm:items-end sm:justify-between">
                 <div class="max-w-2xl">
-                    <h2 class="mt-2 text-3xl font-bold text-emerald-800">Announcements</h2>
-                    {{-- <h2 class="mt-2 text-3xl font-bold text-slate-900">School updates</h2> --}}
-                    <p class="mt-4 leading-7 text-slate-600">
+                    <p class="text-sm font-bold uppercase tracking-widest text-emerald-700">School Updates</p>
+                    <h2 class="mt-2 text-3xl font-bold text-emerald-950">Announcements</h2>
+                    <p class="mt-3 leading-7 text-slate-600">
                         The latest published announcements for the school community.
                     </p>
                 </div>
+                <a href="{{ route('public-announcements.index') }}"
+                   class="inline-flex items-center gap-2 self-start rounded-md border border-emerald-200 bg-white px-4 py-2.5 text-sm font-semibold text-emerald-800 transition hover:border-emerald-300 hover:bg-emerald-50 sm:self-auto">
+                    View all announcements
+                    <x-ui.icon name="arrow-right" class="h-4 w-4" />
+                </a>
+            </div>
 
-                @if ($announcements->isNotEmpty())
-                    <div class="mt-10 grid gap-6 md:grid-cols-2 lg:grid-cols-3">
-                        @foreach ($announcements as $announcement)
-                            <article @class([
-                                'max-w-xl border border-slate-200 bg-white p-6 shadow-sm',
-                                'border-t-4 border-t-yellow-400' => $announcement->is_pinned,
-                                'border-t-4 border-t-emerald-700' => ! $announcement->is_pinned,
-                            ])>
-                                <div class="flex flex-wrap items-center gap-2">
-                                    <h3 class="text-lg font-bold text-emerald-950">{{ $announcement->title }}</h3>
+            @if ($announcements->isNotEmpty())
+                <div class="mt-10 grid items-stretch gap-6 md:grid-cols-2 lg:grid-cols-3">
+                    @foreach ($announcements as $announcement)
+                        <article class="group flex h-full flex-col overflow-hidden rounded-xl border border-slate-200 bg-white shadow-sm transition hover:-translate-y-0.5 hover:shadow-md">
+                            <div @class([
+                                'h-1.5 w-full',
+                                'bg-yellow-400' => $announcement->is_pinned,
+                                'bg-emerald-700' => ! $announcement->is_pinned,
+                            ])></div>
+                            <div class="flex flex-1 flex-col p-6">
+                                <div class="flex flex-wrap items-start justify-between gap-2">
+                                    <h3 class="text-lg font-bold leading-snug text-emerald-950">{{ $announcement->title }}</h3>
                                     @if ($announcement->is_pinned)
                                         <span class="rounded-full bg-yellow-100 px-2.5 py-0.5 text-xs font-bold uppercase tracking-wide text-yellow-800">Pinned</span>
                                     @endif
@@ -192,119 +145,103 @@
                                         &middot; until {{ $announcement->expiration_date->format('M j, Y') }}
                                     @endif
                                 </p>
-                                <p class="mt-3 line-clamp-3 leading-7 text-slate-600 whitespace-pre-line">{{ $announcement->description }}</p>
+                                <p class="mt-3 line-clamp-4 leading-7 text-slate-600 whitespace-pre-line">{{ $announcement->description }}</p>
                                 <a href="{{ route('public-announcements.index') }}"
-                                   class="mt-4 inline-block font-semibold text-emerald-700 hover:text-emerald-950 hover:underline">
-                                    View more
+                                   class="mt-auto inline-flex items-center gap-1.5 pt-5 text-sm font-semibold text-emerald-700 transition hover:text-emerald-900 hover:underline">
+                                    Read announcement
+                                    <x-ui.icon name="arrow-right" class="h-4 w-4 transition group-hover:translate-x-0.5" />
                                 </a>
-                            </article>
-                        @endforeach
-                    </div>
-                @else
-                    <p class="mt-8 rounded-lg border border-slate-200 bg-slate-50 px-5 py-4 text-slate-600">
-                        There are no active announcements at this time.
-                    </p>
-                @endif
-            </div>
-        </section>
-
-        <section id="services" class="px-5 py-16 sm:px-8 sm:py-20">
-            <div class="mx-auto max-w-7xl">
-                <div class="max-w-2xl">
-                    <p class="text-sm font-bold uppercase tracking-widest text-emerald-700">School Services</p>
-                    <h2 class="mt-2 text-3xl font-bold text-slate-900">Attendance support for the school community</h2>
-                    <p class="mt-4 leading-7 text-slate-600">
-                        The portal provides role-based access for authorized administrators, school personnel, guardians, and students.
-                    </p>
-                </div>
-
-                <div class="mt-10 grid gap-6 md:grid-cols-2 lg:grid-cols-4">
-                    @foreach ([
-                        ['01', 'QR Attendance', 'Accurate and efficient check-in and check-out recording using student QR codes.'],
-                        ['02', 'Student Records', 'Organized learner information, sections, attendance history, and status.'],
-                        ['03', 'Reports', 'Clear daily summaries and exportable attendance reports for school operations.'],
-                        ['04', 'Notifications', 'Timely communication between the school, authorized staff, and guardians.']
-                    ] as $service)
-                        <article class="border border-slate-200 border-t-4 border-t-emerald-700 bg-white p-6 shadow-sm transition hover:-translate-y-1 hover:shadow-md">
-                            <span class="text-sm font-bold text-yellow-600">{{ $service[0] }}</span>
-                            <h3 class="mt-3 text-lg font-bold text-emerald-950">{{ $service[1] }}</h3>
-                            <p class="mt-3 leading-7 text-slate-600">{{ $service[2] }}</p>
+                            </div>
                         </article>
                     @endforeach
                 </div>
-            </div>
-        </section>
-
-        <section id="about-us" class="px-5 py-16 sm:px-8 sm:py-20">
-            <div class="mx-auto grid max-w-7xl gap-10 rounded-lg border border-slate-200 bg-white p-8 shadow-sm lg:grid-cols-[.75fr_1.25fr] lg:p-12">
-                <div>
-                    <p class="text-sm font-bold uppercase tracking-widest text-emerald-700">About Us</p>
-                    <h2 class="mt-2 text-3xl font-bold text-emerald-950">About {{ $schoolSettings->school_name }}</h2>
-                </div>
-                <div class="space-y-5 leading-8 text-slate-600">
-                    <p>
-                        {{ $schoolSettings->school_name }} National High School, located in Trece Martires City, Cavite, was originally established in June 2007 as the Trece Martires City National High School – Cabezas Annex. At its founding, the school had around 17 teachers and initially operated in temporary locations such as an elementary school, barangay church, and barangay hall due to a lack of classrooms. Despite limited facilities, the school continued to function and serve a growing student population with support from local government units and stakeholders. Over time, infrastructure development improved, including the construction of a dedicated school building through the efforts of local officials. In the school year 2015–2016, the institution began the process of separating from its mother school to better manage academic programs and administration.
-                    </p>
-                    <p>
-                        Add the school's mission, vision, values, programs, and community commitment here.
-                    </p>
-                </div>
-            </div>
-        </section>
-
-        <section class="border-y border-slate-200 bg-white px-5 py-14 sm:px-8">
-            <div class="mx-auto grid max-w-7xl gap-8 md:grid-cols-[1fr_auto] md:items-center">
-                <div>
-                    <h2 class="text-2xl font-bold text-emerald-950">Authorized School Personnel</h2>
-                    <p class="mt-3 max-w-2xl leading-7 text-slate-600">
-                        Sign in using the account assigned by the school administrator. Access is limited according to your assigned role.
-                    </p>
-                </div>
-                <a href="{{ auth()->check() ? route(auth()->user()->dashboardRoute()) : route('login') }}"
-                   class="rounded-md bg-emerald-700 px-6 py-3 text-center font-semibold text-white transition hover:bg-emerald-800">
-                    {{ auth()->check() ? 'Go to My Dashboard' : 'Sign in to the Portal' }}
-                </a>
-            </div>
-        </section>
-    </main>
-
-    <footer class="bg-slate-900 px-5 py-8 text-slate-300 sm:px-8">
-        <div class="mx-auto flex max-w-7xl flex-col gap-2 text-sm sm:flex-row sm:items-center sm:justify-between">
-            <p>{{ $schoolSettings->school_name }} &mdash; Attendance Monitoring System</p>
-            <p>&copy; {{ date('Y') }} {{ $schoolSettings->school_name }}</p>
+            @else
+                <p class="mt-10 rounded-xl border border-slate-200 bg-white px-6 py-8 text-center text-slate-600">
+                    There are no active announcements at this time.
+                </p>
+            @endif
         </div>
-    </footer>
+    </section>
 
-    <script>
-        const mobileMenuButton = document.getElementById('mobile-menu-button');
-        const mobileMenu = document.getElementById('mobile-menu');
-        const mobileMenuOpenIcon = document.getElementById('mobile-menu-open-icon');
-        const mobileMenuCloseIcon = document.getElementById('mobile-menu-close-icon');
+    {{-- Services --}}
+    <section id="services" class="scroll-mt-24 bg-white px-5 py-16 sm:px-8 sm:py-20">
+        <div class="mx-auto max-w-7xl">
+            <div class="max-w-2xl">
+                <p class="text-sm font-bold uppercase tracking-widest text-emerald-700">School Services</p>
+                <h2 class="mt-2 text-3xl font-bold text-emerald-950">Attendance support for the school community</h2>
+                <p class="mt-4 leading-7 text-slate-600">
+                    The portal provides role-based access for authorized administrators, school personnel, guardians, and students.
+                </p>
+            </div>
 
-        function setMobileMenu(open) {
-            mobileMenu.classList.toggle('hidden', !open);
-            mobileMenuOpenIcon.classList.toggle('hidden', open);
-            mobileMenuCloseIcon.classList.toggle('hidden', !open);
-            mobileMenuButton.setAttribute('aria-expanded', open ? 'true' : 'false');
-            mobileMenuButton.setAttribute('aria-label', open ? 'Close navigation menu' : 'Open navigation menu');
-        }
+            <div class="mt-10 grid gap-6 sm:grid-cols-2 lg:grid-cols-4">
+                @foreach ([
+                    ['01', 'QR Attendance', 'Accurate and efficient check-in and check-out recording using student QR codes.'],
+                    ['02', 'Student Records', 'Organized learner information, sections, attendance history, and status.'],
+                    ['03', 'Reports', 'Clear daily summaries and exportable attendance reports for school operations.'],
+                    ['04', 'Notifications', 'Timely communication between the school, authorized staff, and guardians.'],
+                ] as $service)
+                    <article class="flex h-full flex-col rounded-xl border border-slate-200 bg-slate-50 p-6 transition hover:-translate-y-0.5 hover:border-emerald-200 hover:bg-white hover:shadow-md">
+                        <span class="text-sm font-bold text-emerald-700">{{ $service[0] }}</span>
+                        <h3 class="mt-3 text-lg font-bold text-emerald-950">{{ $service[1] }}</h3>
+                        <p class="mt-2.5 leading-7 text-slate-600">{{ $service[2] }}</p>
+                    </article>
+                @endforeach
+            </div>
+        </div>
+    </section>
 
-        mobileMenuButton.addEventListener('click', function () {
-            setMobileMenu(mobileMenu.classList.contains('hidden'));
-        });
+    {{-- About --}}
+    <section id="about-us" class="scroll-mt-24 border-y border-slate-200 bg-slate-50 px-5 py-16 sm:px-8 sm:py-20">
+        <div class="mx-auto grid max-w-7xl gap-10 lg:grid-cols-[.7fr_1.3fr] lg:items-start">
+            <div>
+                <p class="text-sm font-bold uppercase tracking-widest text-emerald-700">About Us</p>
+                <h2 class="mt-2 text-3xl font-bold text-emerald-950">About {{ $schoolSettings->school_name }}</h2>
+                <dl class="mt-6 space-y-4 rounded-xl border border-slate-200 bg-white p-6 text-sm shadow-sm">
+                    @if ($schoolSettings->principal_name)
+                        <div>
+                            <dt class="font-semibold uppercase tracking-wide text-slate-500">School Head</dt>
+                            <dd class="mt-1 font-medium text-slate-800">{{ $schoolSettings->principal_name }}</dd>
+                        </div>
+                    @endif
+                    @if ($schoolSettings->academic_year)
+                        <div>
+                            <dt class="font-semibold uppercase tracking-wide text-slate-500">Academic Year</dt>
+                            <dd class="mt-1 font-medium text-slate-800">{{ $schoolSettings->academic_year }}</dd>
+                        </div>
+                    @endif
+                    <div>
+                        <dt class="font-semibold uppercase tracking-wide text-slate-500">Portal</dt>
+                        <dd class="mt-1 font-medium text-slate-800">Attendance Monitoring System</dd>
+                    </div>
+                </dl>
+            </div>
 
-        mobileMenu.querySelectorAll('a').forEach(function (link) {
-            link.addEventListener('click', function () {
-                setMobileMenu(false);
-            });
-        });
+            <div class="space-y-5 rounded-xl border border-slate-200 bg-white p-8 leading-8 text-slate-600 shadow-sm lg:p-10">
+                <p>
+                    {{ $schoolSettings->school_name }} National High School, located in Trece Martires City, Cavite, was originally established in June 2007 as the Trece Martires City National High School &ndash; Cabezas Annex. At its founding, the school had around 17 teachers and initially operated in temporary locations such as an elementary school, barangay church, and barangay hall due to a lack of classrooms. Despite limited facilities, the school continued to function and serve a growing student population with support from local government units and stakeholders. Over time, infrastructure development improved, including the construction of a dedicated school building through the efforts of local officials. In the school year 2015&ndash;2016, the institution began the process of separating from its mother school to better manage academic programs and administration.
+                </p>
+                <p>
+                    Add the school's mission, vision, values, programs, and community commitment here.
+                </p>
+            </div>
+        </div>
+    </section>
 
-        document.addEventListener('keydown', function (event) {
-            if (event.key === 'Escape') {
-                setMobileMenu(false);
-                mobileMenuButton.focus();
-            }
-        });
-    </script>
-</body>
-</html>
+    {{-- Portal call to action --}}
+    <section class="bg-emerald-900 px-5 py-14 sm:px-8">
+        <div class="mx-auto grid max-w-7xl gap-8 md:grid-cols-[1fr_auto] md:items-center">
+            <div>
+                <h2 class="text-2xl font-bold text-white">Authorized School Personnel</h2>
+                <p class="mt-3 max-w-2xl leading-7 text-emerald-100">
+                    Sign in using the account assigned by the school administrator. Access is limited according to your assigned role.
+                </p>
+            </div>
+            <a href="{{ auth()->check() ? route(auth()->user()->dashboardRoute()) : route('login') }}"
+               class="rounded-md bg-white px-6 py-3 text-center font-semibold text-emerald-900 transition hover:bg-emerald-50">
+                {{ auth()->check() ? 'Go to My Dashboard' : 'Sign in to the Portal' }}
+            </a>
+        </div>
+    </section>
+
+</x-public-layout>

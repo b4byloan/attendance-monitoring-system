@@ -19,7 +19,7 @@
             <div>
                 <dt class="text-gray-500 text-xs uppercase">Your QR</dt>
                 <dd class="font-medium mt-0.5">
-                    <button type="button" onclick="document.getElementById('student-qr-dialog').showModal()" class="text-indigo-600 hover:underline">View</button>
+                    <button type="button" onclick="document.getElementById('student-qr-dialog').showModal()" class="text-emerald-600 hover:underline">View</button>
                 </dd>
             </div>
         </dl>
@@ -49,7 +49,7 @@
     <x-ui.card class="mb-6">
         <div class="flex justify-between items-center mb-4">
             <h3 class="text-base font-semibold text-gray-900">Recent Attendance</h3>
-            <a href="{{ route('student.attendance') }}" class="inline-flex items-center gap-1 text-sm text-indigo-600 hover:underline">Full history <x-ui.icon name="arrow-right" class="h-3.5 w-3.5" /></a>
+            <a href="{{ route('student.attendance') }}" class="inline-flex items-center gap-1 text-sm text-emerald-600 hover:underline">Full history <x-ui.icon name="arrow-right" class="h-3.5 w-3.5" /></a>
         </div>
         @forelse ($recent as $record)
             <div class="grid grid-cols-[minmax(0,1fr)_auto] items-center gap-2 border-b border-gray-100 py-2.5 text-sm last:border-0">
@@ -61,9 +61,33 @@
         @endforelse
     </x-ui.card>
 
+    <section class="mb-6">
+        <div class="mb-4 flex items-center justify-between gap-3">
+            <div>
+                <h3 class="text-base font-semibold text-gray-900">Announcements</h3>
+                <p class="text-sm text-gray-500">Updates from the school and your section.</p>
+            </div>
+            <a href="{{ route('student.announcements') }}" class="inline-flex shrink-0 items-center gap-1 text-sm text-emerald-600 hover:underline">
+                View all <x-ui.icon name="arrow-right" class="h-3.5 w-3.5" />
+            </a>
+        </div>
+
+        @if ($announcements->isEmpty())
+            <x-ui.card>
+                <x-ui.empty-state message="No announcements right now." />
+            </x-ui.card>
+        @else
+            <div class="grid gap-4 sm:grid-cols-2">
+                @foreach ($announcements as $announcement)
+                    <x-ui.announcement-card :announcement="$announcement" />
+                @endforeach
+            </div>
+        @endif
+    </section>
+
     @if ($pendingLinkRequests > 0)
         <div class="text-sm">
-            <a href="{{ route('notifications.index') }}" class="text-indigo-600 hover:underline">
+            <a href="{{ route('notifications.index') }}" class="text-emerald-600 hover:underline">
                 You have {{ $pendingLinkRequests }} guardian link request{{ $pendingLinkRequests === 1 ? '' : 's' }} waiting in your notifications.
             </a>
         </div>

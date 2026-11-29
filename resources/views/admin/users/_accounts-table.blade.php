@@ -63,7 +63,7 @@
                 <td class="px-4 py-4 whitespace-nowrap text-sm text-gray-500">{{ $account->last_login_at?->format('M j, Y h:i A') ?? 'Never' }}</td>
                 <td class="px-4 py-4 text-sm">
                     <div class="flex flex-wrap items-center gap-x-3 gap-y-1">
-                        <a href="{{ route('admin.users.edit', $account) }}" class="whitespace-nowrap font-medium text-blue-600 hover:underline">
+                        <a href="{{ route('admin.users.edit', $account) }}" class="whitespace-nowrap font-medium text-emerald-600 hover:underline">
                             Edit
                         </a>
                         <button type="button" onclick="document.getElementById('account-reset-modal-{{ $account->id }}').showModal()" class="whitespace-nowrap font-medium text-emerald-600 hover:underline">
@@ -142,6 +142,9 @@
             form-method="DELETE"
             confirm-label="Yes, delete"
             :countdown="5">
+            <x-slot:fields>
+                <input type="hidden" name="redirect_to" value="{{ request()->fullUrl() }}">
+            </x-slot:fields>
             This permanently removes the account. The last remaining Admin cannot be deleted.
         </x-ui.confirm-modal>
     @endif

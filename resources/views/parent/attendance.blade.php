@@ -12,7 +12,7 @@
         <div class="mb-6 flex gap-2 overflow-x-auto pb-1">
             @foreach ($students as $s)
                 <a href="{{ route('parent.students.attendance', $s) }}"
-                   class="flex shrink-0 items-center gap-2 whitespace-nowrap rounded-lg px-3 py-2 text-sm font-medium {{ $s->id === $student->id ? 'bg-indigo-600 text-white' : 'border border-gray-300 bg-white text-gray-700' }}">
+                   class="flex shrink-0 items-center gap-2 whitespace-nowrap rounded-lg px-3 py-2 text-sm font-medium {{ $s->id === $student->id ? 'bg-emerald-600 text-white' : 'border border-gray-300 bg-white text-gray-700' }}">
                     <x-ui.avatar :name="$s->full_name" :photo="$s->photo_path" size="xs" />
                     {{ $s->full_name }}
                 </a>

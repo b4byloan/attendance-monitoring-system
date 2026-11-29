@@ -160,9 +160,70 @@ it('allows registering again with the email of a deleted student account', funct
         'grade_level' => 'Grade 10',
         'section_id' => $section->id,
         'email' => 'reuse.me@example.com',
-        'password' => 'password123',
-        'password_confirmation' => 'password123',
+        'password' => 'Password123!',
+        'password_confirmation' => 'Password123!',
     ])->assertRedirect(route('otp.show'));
 
     expect(User::where('email', 'reuse.me@example.com')->exists())->toBeTrue();
+});
+
+it('stays on the users screen when a student is deleted from its students tab', function () {
+    $admin = User::factory()->create(['role' => 'admin', 'is_active' => true]);
+    $section = Section::create([
+        'name' => 'Grade 9 - Mabini',
+        'grade_level' => 'Grade 9',
+        'school_year' => '2026-2027',
+        'max_capacity' => 50,
+    ]);
+
+    $student = Student::create([
+        'lrn' => '123456789960',
+        'first_name' => 'Tab',
+        'last_name' => 'Keeper',
+        'section_id' => $section->id,
+        'status' => 'active',
+        'qr_code' => 'tab-keeper-qr',
+    ]);
+
+    $usersTab = route('admin.users.index', ['tab' => 'students']);
+
+    $this->actingAs($admin)
+        ->delete(route('admin.students.destroy', $student), ['redirect_to' => $usersTab])
+        ->assertRedirect($usersTab);
+
+    $this->assertModelMissing($student);
+});
+
+it('moves to the previous page after deleting the last record on a page', function () {
+    $admin = User::factory()->create(['role' => 'admin', 'is_active' => true]);
+    $section = Section::create([
+        'name' => 'Grade 8 - Bonifacio',
+        'grade_level' => 'Grade 8',
+        'school_year' => '2026-2027',
+        'max_capacity' => 50,
+    ]);
+
+    $students = collect(range(1, 11))->map(fn (int $index) => Student::create([
+        'lrn' => '12345678'.str_pad((string) $index, 4, '0', STR_PAD_LEFT),
+        'first_name' => 'Paged',
+        'last_name' => 'Student '.$index,
+        'section_id' => $section->id,
+        'status' => 'active',
+        'qr_code' => 'paged-student-qr-'.$index,
+    ]));
+
+    $secondPage = route('admin.users.index', ['tab' => 'students', 'students_page' => 2]);
+
+    $this->actingAs($admin)
+        ->delete(route('admin.students.destroy', $students->last()), ['redirect_to' => $secondPage])
+        ->assertRedirect($secondPage);
+
+    $this->actingAs($admin)
+        ->get($secondPage)
+        ->assertRedirect(route('admin.users.index', ['tab' => 'students', 'students_page' => 1]));
+
+    $this->actingAs($admin)
+        ->get(route('admin.users.index', ['tab' => 'students', 'students_page' => 1]))
+        ->assertOk()
+        ->assertSee('Student Records');
 });

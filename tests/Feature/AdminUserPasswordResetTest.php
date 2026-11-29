@@ -59,19 +59,19 @@ it('sets a new password directly for admin accounts only', function () {
     $this->actingAs($admin)
         ->from(route('admin.users.index', ['tab' => 'admin']))
         ->patch(route('admin.users.set-password', $target), [
-            'password' => 'brand-new-password',
-            'password_confirmation' => 'brand-new-password',
+            'password' => 'Brand-new-password1!',
+            'password_confirmation' => 'Brand-new-password1!',
         ])
         ->assertRedirect(route('admin.users.index', ['tab' => 'admin']))
         ->assertSessionHas('success');
 
-    expect(Hash::check('brand-new-password', $target->fresh()->password))->toBeTrue();
+    expect(Hash::check('Brand-new-password1!', $target->fresh()->password))->toBeTrue();
 
     $this->actingAs($admin)
         ->from(route('admin.users.index', ['tab' => 'teachers']))
         ->patch(route('admin.users.set-password', $teacher), [
-            'password' => 'another-password',
-            'password_confirmation' => 'another-password',
+            'password' => 'Another-password1!',
+            'password_confirmation' => 'Another-password1!',
         ])
         ->assertSessionHasErrors('password');
 

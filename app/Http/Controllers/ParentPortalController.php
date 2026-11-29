@@ -59,6 +59,7 @@ class ParentPortalController extends Controller
             ->get();
 
         $announcements = Announcement::visible()
+            ->with('section')
             ->where(function ($q) use ($student) {
                 $q->whereNull('section_id')->orWhere('section_id', $student->section_id);
             })
@@ -238,6 +239,7 @@ class ParentPortalController extends Controller
         $sectionIds = $students->pluck('section_id')->filter()->unique();
 
         $announcements = Announcement::visible()
+            ->with('section')
             ->where(function ($q) use ($sectionIds) {
                 $q->whereNull('section_id')->orWhereIn('section_id', $sectionIds);
             })

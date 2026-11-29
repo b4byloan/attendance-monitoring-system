@@ -131,7 +131,7 @@
                             <x-auth.field icon="lock" name="password">
                                 <x-ui.password-input id="password" name="password" autocomplete="new-password" :required="true" grouped />
                             </x-auth.field>
-                            <p class="mt-1 text-xs text-slate-500">Use at least 8 characters.</p>
+                            <p class="mt-1 text-xs text-slate-500">Use at least 8 characters with uppercase and lowercase letters, a number, and a special character.</p>
                         </div>
                         <div>
                             <label for="password_confirmation" class="block text-sm font-semibold text-slate-700">Confirm password</label>
@@ -238,7 +238,7 @@
                             <x-auth.field icon="lock" name="password">
                                 <x-ui.password-input id="student_password" name="password" autocomplete="new-password" :required="true" grouped />
                             </x-auth.field>
-                            <p class="mt-1 text-xs text-slate-500">Use at least 8 characters.</p>
+                            <p class="mt-1 text-xs text-slate-500">Use at least 8 characters with uppercase and lowercase letters, a number, and a special character.</p>
                         </div>
                         <div>
                             <label for="student_password_confirmation" class="block text-sm font-semibold text-slate-700">Confirm password</label>

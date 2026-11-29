@@ -9,11 +9,13 @@ use App\Models\Setting;
 use App\Models\Student;
 use App\Models\User;
 use App\Services\OtpService;
+use Closure;
 use Illuminate\Http\RedirectResponse;
 use Illuminate\Http\Request;
 use Illuminate\Support\Facades\Auth;
 use Illuminate\Support\Facades\DB;
 use Illuminate\Validation\Rule;
+use Illuminate\Validation\Rules\Password;
 use Illuminate\View\View;
 
 class RegistrationController extends Controller
@@ -51,10 +53,10 @@ class RegistrationController extends Controller
 
         $validated = $request->validate([
             'name' => ['required', 'string', 'max:255'],
-            'email' => ['required', 'string', 'email', 'max:255', Rule::unique('users', 'email')],
+            'email' => ['required', 'string', 'email', 'max:255', $this->availableEmailRule()],
             'phone_number' => ['required', 'digits:11', 'regex:/^09\d{9}$/'],
             'relationship_to_student' => ['required', 'string', Rule::in(Guardian::RELATIONSHIPS)],
-            'password' => ['required', 'string', 'min:8', 'confirmed'],
+            'password' => ['required', 'string', 'confirmed', Password::defaults()],
         ]);
 
         $nameParts = preg_split('/\s+/', trim($validated['name']), 2) ?: [$validated['name']];
@@ -62,6 +64,8 @@ class RegistrationController extends Controller
         $lastName = $nameParts[1] ?? $firstName;
 
         $user = DB::transaction(function () use ($validated, $firstName, $lastName) {
+            $this->purgeReclaimableRegistrations($validated['email']);
+
             $user = User::create([
                 'name' => $validated['name'],
                 'email' => $validated['email'],
@@ -70,15 +74,16 @@ class RegistrationController extends Controller
                 'is_active' => true,
             ]);
 
-            Guardian::create([
+            $guardian = Guardian::create([
                 'first_name' => $firstName,
                 'last_name' => $lastName,
                 'phone_number' => $validated['phone_number'],
                 'email' => $validated['email'],
                 'relationship_to_student' => $validated['relationship_to_student'],
                 'status' => 'active',
-                'user_id' => $user->id,
             ]);
+
+            $user->forceFill(['pending_guardian_id' => $guardian->id])->save();
 
             return $user;
         });
@@ -106,8 +111,8 @@ class RegistrationController extends Controller
                 'integer',
                 Rule::exists('sections', 'id')->where('grade_level', $request->input('grade_level')),
             ],
-            'email' => ['required', 'string', 'email', 'max:255', Rule::unique('users', 'email')],
-            'password' => ['required', 'string', 'min:8', 'confirmed'],
+            'email' => ['required', 'string', 'email', 'max:255', $this->availableEmailRule()],
+            'password' => ['required', 'string', 'confirmed', Password::defaults()],
         ]);
 
         $student = Student::matchSchoolRecord(
@@ -128,7 +133,9 @@ class RegistrationController extends Controller
                 ]);
         }
 
-        if ($student->user_id) {
+        $student->loadMissing('user');
+
+        if ($student->user && ! $this->isReclaimableRegistration($student->user)) {
             return back()
                 ->withInput($request->except(['password', 'password_confirmation']))
                 ->withErrors([
@@ -137,6 +144,8 @@ class RegistrationController extends Controller
         }
 
         $user = DB::transaction(function () use ($validated, $student): User {
+            $this->purgeReclaimableRegistrations($validated['email'], $student);
+
             $user = User::create([
                 'name' => $student->full_name,
                 'email' => $validated['email'],
@@ -145,7 +154,7 @@ class RegistrationController extends Controller
                 'is_active' => true,
             ]);
 
-            $student->update(['user_id' => $user->id]);
+            $user->forceFill(['pending_student_id' => $student->id])->save();
 
             return $user;
         });
@@ -157,5 +166,59 @@ class RegistrationController extends Controller
 
         return redirect()->route('otp.show')
             ->with('success', 'We emailed a verification code to '.$user->email.'. Enter it below to activate your account.');
+    }
+
+    /**
+     * Reject addresses that belong to an active account, but let people reuse
+     * an address whose earlier registration was never verified.
+     */
+    private function availableEmailRule(): Closure
+    {
+        return function (string $attribute, mixed $value, Closure $fail): void {
+            $existing = User::where('email', $value)->first();
+
+            if ($existing && ! $this->isReclaimableRegistration($existing)) {
+                $fail('The email has already been taken.');
+            }
+        };
+    }
+
+    /**
+     * An unverified parent/student registration can be replaced by a new
+     * attempt; every other account keeps its email address reserved.
+     */
+    private function isReclaimableRegistration(User $user): bool
+    {
+        return $user->email_verified_at === null
+            && in_array($user->role, ['parent', 'student'], true);
+    }
+
+    /**
+     * Delete abandoned, unverified registrations so they cannot lock the
+     * email address or the student record.
+     */
+    private function purgeReclaimableRegistrations(string $email, ?Student $student = null): void
+    {
+        $candidates = User::query()
+            ->with('pendingGuardian')
+            ->whereNull('email_verified_at')
+            ->whereIn('role', ['parent', 'student'])
+            ->where(function ($query) use ($email, $student) {
+                $query->where('email', $email);
+
+                if ($student) {
+                    $query->orWhere('pending_student_id', $student->id);
+                }
+
+                if ($student?->user_id) {
+                    $query->orWhereKey($student->user_id);
+                }
+            })
+            ->get();
+
+        foreach ($candidates as $candidate) {
+            $candidate->pendingGuardian?->delete();
+            $candidate->delete();
+        }
     }
 }

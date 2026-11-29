@@ -12,7 +12,7 @@
     </div>
 
     <a href="{{ route('scanner.index') }}"
-       class="block w-full text-center bg-indigo-600 text-white text-2xl font-bold py-8 rounded-xl shadow-sm hover:bg-indigo-700 transition mb-6">
+       class="block w-full text-center bg-emerald-600 text-white text-2xl font-bold py-8 rounded-xl shadow-sm hover:bg-emerald-700 transition mb-6">
         <span class="inline-flex items-center gap-3">
             <x-ui.icon name="camera" class="h-7 w-7" />
             Open Scanner
@@ -26,7 +26,7 @@
         </x-ui.card>
         <x-ui.card class="text-center">
             <p class="text-xs text-gray-500 uppercase tracking-wide">Check-Outs Today</p>
-            <p class="text-4xl font-bold text-blue-700 mt-1">{{ $checkOutsToday }}</p>
+            <p class="text-4xl font-bold text-emerald-700 mt-1">{{ $checkOutsToday }}</p>
         </x-ui.card>
     </div>
 

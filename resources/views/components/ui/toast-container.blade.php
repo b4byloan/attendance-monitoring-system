@@ -16,7 +16,7 @@ if ($errors->any()) {
 @endphp
 
 <div id="toast-container"
-     class="pointer-events-none fixed inset-x-4 top-4 z-[100] flex max-h-[calc(100vh-2rem)] flex-col items-end gap-2 overflow-y-auto sm:inset-x-auto sm:right-6 sm:top-20 sm:w-96"
+     class="pointer-events-none fixed inset-x-4 top-4 z-[100] flex max-h-[calc(100vh-2rem)] flex-col items-center gap-3 overflow-y-auto px-1 sm:top-6"
      aria-live="polite">
     @foreach ($toasts as $toast)
         <x-ui.toast :type="$toast['type']" :message="$toast['message']" />

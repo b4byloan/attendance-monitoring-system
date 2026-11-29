@@ -44,7 +44,7 @@
                                 <x-ui.icon name="pin" class="h-3 w-3" /> Pinned
                             </span>
                         @endif
-                        <x-ui.badge color="{{ $a->isSchoolWide() ? 'indigo' : 'blue' }}">
+                        <x-ui.badge color="{{ $a->isSchoolWide() ? 'emerald' : 'blue' }}">
                             {{ $a->isSchoolWide() ? 'School-wide' : ($a->section->name ?? 'Section') }}
                         </x-ui.badge>
                         @if ($a->status === 'draft')
@@ -64,7 +64,7 @@
 
                     @if ($canManage)
                         <div class="mt-auto flex flex-wrap items-center gap-x-4 gap-y-1 border-t border-gray-100 pt-3 text-sm">
-                            <a href="{{ route('announcements.edit', $a) }}" class="font-medium text-indigo-600 hover:underline">Edit</a>
+                            <a href="{{ route('announcements.edit', $a) }}" class="font-medium text-emerald-600 hover:underline">Edit</a>
                             <button type="button" onclick="document.getElementById('delete-modal-{{ $a->id }}').showModal()" class="font-medium text-red-600 hover:underline">Delete</button>
                             @if (auth()->user()->isAdmin())
                                 <form method="POST" action="{{ route('announcements.toggle-pin', $a) }}" class="inline">

@@ -1,4 +1,15 @@
-@props(['title' => 'Dashboard', 'unreadCount' => 0, 'recentNotifications' => null])
+@props(['title' => 'Dashboard', 'unreadCount' => 0, 'recentNotifications' => null, 'dashboardTitle' => null])
+
+@php
+    $headerTitle = $dashboardTitle ?? match (true) {
+        auth()->user()?->isAdmin() => 'Admin Dashboard',
+        auth()->user()?->isTeachingStaff() => 'Teacher Dashboard',
+        auth()->user()?->isGuard() => 'Guard Dashboard',
+        auth()->user()?->isParent() => 'Guardian Dashboard',
+        auth()->user()?->isStudent() => 'Student Dashboard',
+        default => 'Dashboard',
+    };
+@endphp
 
 <!DOCTYPE html>
 <html lang="en" class="h-full">
@@ -19,7 +30,7 @@
                 <x-ui.icon name="school" class="school-brand-icon h-5 w-5" />
             </span>
             <span class="inline-grid overflow-hidden">
-                <span class="col-start-1 row-start-1 transition-transform duration-300 ease-in-out group-hover:-translate-y-full group-focus-visible:-translate-y-full motion-reduce:transition-none">Student Dashboard</span>
+                <span class="col-start-1 row-start-1 transition-transform duration-300 ease-in-out group-hover:-translate-y-full group-focus-visible:-translate-y-full motion-reduce:transition-none">{{ $headerTitle }}</span>
                 <span aria-hidden="true" class="col-start-1 row-start-1 translate-y-full transition-transform duration-300 ease-in-out group-hover:translate-y-0 group-focus-visible:translate-y-0 motion-reduce:transition-none">Go To Homepage</span>
             </span>
         </a>

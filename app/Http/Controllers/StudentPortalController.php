@@ -3,11 +3,14 @@
 namespace App\Http\Controllers;
 
 use App\Http\Controllers\Concerns\LoadsNotificationBell;
+use App\Models\Announcement;
 use App\Models\AttendanceRecord;
 use App\Models\GuardianLinkRequest;
+use App\Models\Student;
 use App\Notifications\GuardianLinkRespondedNotification;
 use App\Services\QrCodeService;
 use App\Services\SubjectAttendanceService;
+use Illuminate\Database\Eloquent\Builder;
 use Illuminate\Http\Request;
 use Illuminate\Support\Facades\DB;
 
@@ -40,10 +43,29 @@ class StudentPortalController extends Controller
             'todayCheckOut' => $todayCheckOut,
             'recent' => $recent,
             'qrDataUri' => $qrCode->dataUri($student->qr_code),
+            'announcements' => $this->visibleAnnouncements($student)->limit(4)->get(),
             'pendingLinkRequests' => GuardianLinkRequest::query()
                 ->where('student_id', $student->id)
                 ->where('status', 'pending')
                 ->count(),
+        ])->with($this->notificationBellData());
+    }
+
+    public function announcements(Request $request)
+    {
+        $student = $request->user()->student;
+
+        if (! $student) {
+            return view('student.no-account')->with($this->notificationBellData());
+        }
+
+        $announcements = $this->visibleAnnouncements($student)
+            ->paginate(9)
+            ->withQueryString();
+
+        return view('student.announcements', [
+            'student' => $student,
+            'announcements' => $announcements,
         ])->with($this->notificationBellData());
     }
 
@@ -88,6 +110,20 @@ class StudentPortalController extends Controller
     public function denyLinkRequest(Request $request, GuardianLinkRequest $linkRequest)
     {
         return $this->respondToLinkRequest($request, $linkRequest, false);
+    }
+
+    /**
+     * Announcements a student can see: school-wide plus their own section.
+     */
+    private function visibleAnnouncements(Student $student): Builder
+    {
+        return Announcement::visible()
+            ->with('section')
+            ->where(function ($query) use ($student) {
+                $query->whereNull('section_id')->orWhere('section_id', $student->section_id);
+            })
+            ->orderByDesc('is_pinned')
+            ->orderByDesc('publish_date');
     }
 
     private function respondToLinkRequest(Request $request, GuardianLinkRequest $linkRequest, bool $accepted)

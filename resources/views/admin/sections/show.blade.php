@@ -44,7 +44,7 @@
                             <span>{{ $student->full_name }}</span>
                             <div class="flex items-center gap-2">
                                 <x-ui.badge color="{{ $student->status === 'active' ? 'green' : 'gray' }}">{{ ucfirst($student->status) }}</x-ui.badge>
-                                <a href="{{ route('admin.students.show', $student) }}" class="text-indigo-600 hover:underline">View/Edit</a>
+                                <a href="{{ route('admin.students.show', $student) }}" class="text-emerald-600 hover:underline">View/Edit</a>
                             </div>
                         </div>
                     @empty

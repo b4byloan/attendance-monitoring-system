@@ -114,12 +114,12 @@ it('sends an otp when an unverified account signs in', function () {
         'role' => 'guard',
         'is_active' => true,
         'email_verified_at' => null,
-        'password' => 'password123',
+        'password' => 'Password123!',
     ]);
 
     $this->post('/login', [
         'email' => $user->email,
-        'password' => 'password123',
+        'password' => 'Password123!',
     ])->assertRedirect(route('otp.show'));
 
     $this->assertAuthenticatedAs($user);
@@ -140,12 +140,12 @@ it('allows the configured local account to sign in without marking its email ver
         'role' => 'admin',
         'is_active' => true,
         'email_verified_at' => null,
-        'password' => 'password123',
+        'password' => 'Password123!',
     ]);
 
     $this->post('/login', [
         'email' => $user->email,
-        'password' => 'password123',
+        'password' => 'Password123!',
     ])->assertRedirect(route('admin.dashboard'));
 
     $this->assertAuthenticatedAs($user);
@@ -168,12 +168,12 @@ it('does not allow otp bypass outside local environment', function () {
         'role' => 'admin',
         'is_active' => true,
         'email_verified_at' => null,
-        'password' => 'password123',
+        'password' => 'Password123!',
     ]);
 
     $this->post('/login', [
         'email' => $user->email,
-        'password' => 'password123',
+        'password' => 'Password123!',
     ])->assertRedirect(route('otp.show'));
 
     Notification::assertSentTo($user, OtpCodeNotification::class);
@@ -190,8 +190,8 @@ it('creates admin accounts unverified and emails an otp', function () {
             'first_name' => 'Otp',
             'last_name' => 'Teacher',
             'email' => 'otp.teacher@example.com',
-            'password' => 'secret-password',
-            'password_confirmation' => 'secret-password',
+            'password' => 'Secret-password1!',
+            'password_confirmation' => 'Secret-password1!',
         ])
         ->assertRedirect(route('admin.users.index', ['tab' => 'teachers']))
         ->assertSessionHas('success');

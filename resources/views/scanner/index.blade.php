@@ -1,5 +1,7 @@
 <x-simple-layout title="Scanner" :unread-count="$unreadCount" :recent-notifications="$recentNotifications">
 
+    <div class="min-h-full rounded-3xl bg-gradient-to-br from-emerald-50/60 via-white/40 to-sky-50/50">
+
     <x-ui.back-button :href="route(auth()->user()->dashboardRoute())" label="Back to dashboard" class="mb-4" />
 
     <div class="flex flex-wrap justify-between items-center gap-3 mb-4">
@@ -12,17 +14,24 @@
     <div id="sync-status" class="text-xs text-gray-500 mb-4"></div>
 
         <x-ui.card class="mb-4">
-        <div class="flex items-center gap-3">
-            <span class="text-2xl">🔌</span>
-            <div>
-                <p class="font-semibold text-gray-900">Physical Scanner Ready</p>
-                <p class="text-xs text-gray-500">Connect a USB or Bluetooth barcode scanner, then scan — no need to tap anything first.</p>
+            <div class="flex items-center gap-3">
+                <span aria-hidden="true" class="text-2xl">🔌</span>
+                <div class="min-w-0 flex-1">
+                    <div class="flex flex-wrap items-center gap-2">
+                        <p class="font-semibold text-gray-900">USB / Bluetooth Scanner</p>
+                        <span id="physical-scanner-status" role="status" aria-live="polite" aria-atomic="true"
+                              class="inline-flex items-center gap-1.5 rounded-full bg-slate-100 px-2.5 py-1 text-xs font-medium text-slate-700 transition-colors">
+                            <span id="physical-scanner-status-dot" class="h-2 w-2 rounded-full bg-slate-400 transition-colors"></span>
+                            <span id="physical-scanner-status-label">Waiting for scan</span>
+                        </span>
+                    </div>
+                    <p class="text-xs text-gray-500">Ready for keyboard-style scanners. The indicator lights up when scan input is received.</p>
+                </div>
             </div>
-        </div>
-        <input type="text" id="physical-scan-input"
-               inputmode="none" autocomplete="off" autocapitalize="off" autocorrect="off" spellcheck="false"
-               class="opacity-0 h-0 w-0 absolute overflow-hidden" aria-hidden="true" tabindex="-1">
-    </x-ui.card>
+            <input type="text" id="physical-scan-input"
+                   inputmode="none" autocomplete="off" autocapitalize="off" autocorrect="off" spellcheck="false"
+                   class="opacity-0 h-0 w-0 absolute overflow-hidden" aria-hidden="true" tabindex="-1">
+        </x-ui.card>
 
     <x-ui.card class="mb-4">
         <div id="reader" class="w-full"></div>
@@ -258,12 +267,34 @@
         // onScanSuccess() the camera already uses, so duplicate-prevention and
         // everything downstream behaves identically either way.
         const physicalInput = document.getElementById('physical-scan-input');
+        const physicalScannerStatus = document.getElementById('physical-scanner-status');
+        const physicalScannerStatusDot = document.getElementById('physical-scanner-status-dot');
+        const physicalScannerStatusLabel = document.getElementById('physical-scanner-status-label');
         let physicalScanTimeout = null;
+        let physicalScannerStatusTimeout = null;
+
+        function setPhysicalScannerStatus(active) {
+            physicalScannerStatusLabel.textContent = active ? 'Scan received' : 'Waiting for scan';
+            physicalScannerStatus.classList.toggle('bg-slate-100', !active);
+            physicalScannerStatus.classList.toggle('text-slate-700', !active);
+            physicalScannerStatus.classList.toggle('bg-emerald-100', active);
+            physicalScannerStatus.classList.toggle('text-emerald-800', active);
+            physicalScannerStatusDot.classList.toggle('bg-slate-400', !active);
+            physicalScannerStatusDot.classList.toggle('bg-emerald-600', active);
+            physicalScannerStatusDot.classList.toggle('motion-safe:animate-pulse', active);
+        }
+
+        function showPhysicalScannerActivity() {
+            setPhysicalScannerStatus(true);
+            clearTimeout(physicalScannerStatusTimeout);
+            physicalScannerStatusTimeout = setTimeout(() => setPhysicalScannerStatus(false), 2000);
+        }
 
         function submitPhysicalScan() {
             const value = physicalInput.value.trim();
             physicalInput.value = '';
             if (value) {
+                showPhysicalScannerActivity();
                 onScanSuccess(value);
             }
         }
@@ -406,4 +437,5 @@
         }
     </script>
 
+    </div>
 </x-simple-layout>

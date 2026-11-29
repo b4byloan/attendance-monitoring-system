@@ -5,6 +5,7 @@ use App\Models\Section;
 use App\Models\Student;
 use App\Models\User;
 use App\Notifications\OtpCodeNotification;
+use Illuminate\Support\Facades\Hash;
 use Illuminate\Support\Facades\Notification;
 
 test('parent can register and is linked to a guardian record', function () {
@@ -15,8 +16,8 @@ test('parent can register and is linked to a guardian record', function () {
         'email' => 'maria@example.com',
         'phone_number' => '09171234567',
         'relationship_to_student' => 'Mother',
-        'password' => 'password123',
-        'password_confirmation' => 'password123',
+        'password' => 'Password123!',
+        'password_confirmation' => 'Password123!',
     ]);
 
     $response->assertRedirect(route('otp.show'));
@@ -32,7 +33,6 @@ test('parent can register and is linked to a guardian record', function () {
 
     $this->assertAuthenticatedAs($user);
     $this->assertDatabaseHas('guardians', [
-        'user_id' => $user->id,
         'first_name' => 'Maria',
         'last_name' => 'Santos',
         'phone_number' => '09171234567',
@@ -40,7 +40,11 @@ test('parent can register and is linked to a guardian record', function () {
         'relationship_to_student' => 'Mother',
     ]);
 
-    expect(Guardian::where('user_id', $user->id)->firstOrFail()->user->is($user))->toBeTrue();
+    $guardian = Guardian::where('email', 'maria@example.com')->firstOrFail();
+
+    expect($guardian->user_id)->toBeNull()
+        ->and($user->fresh()->pending_guardian_id)->toBe($guardian->id)
+        ->and($user->fresh()->hasPendingRegistration())->toBeTrue();
 });
 
 test('student can register and is linked to the matching student record', function () {
@@ -70,8 +74,8 @@ test('student can register and is linked to the matching student record', functi
         'grade_level' => 'Grade 10',
         'section_id' => $section->id,
         'email' => 'juan@example.com',
-        'password' => 'password123',
-        'password_confirmation' => 'password123',
+        'password' => 'Password123!',
+        'password_confirmation' => 'Password123!',
     ]);
 
     $response->assertRedirect(route('otp.show'));
@@ -85,7 +89,8 @@ test('student can register and is linked to the matching student record', functi
 
     $this->assertAuthenticatedAs($user);
 
-    expect($student->user_id)->toBe($user->id)
+    expect($student->user_id)->toBeNull()
+        ->and($user->fresh()->pending_student_id)->toBe($student->id)
         ->and($student->section_id)->toBe($section->id)
         ->and($student->full_name)->toBe('Juan Dela Cruz Jr.');
 
@@ -117,8 +122,8 @@ test('student registration rejects a suffix that does not match the school recor
         'grade_level' => 'Grade 10',
         'section_id' => $section->id,
         'email' => 'juan@example.com',
-        'password' => 'password123',
-        'password_confirmation' => 'password123',
+        'password' => 'Password123!',
+        'password_confirmation' => 'Password123!',
     ])->assertSessionHasErrors('lrn');
 
     $this->assertDatabaseCount('users', 0);
@@ -147,8 +152,8 @@ test('student registration rejects details that do not match the school record',
         'grade_level' => 'Grade 10',
         'section_id' => $section->id,
         'email' => 'pedro@example.com',
-        'password' => 'password123',
-        'password_confirmation' => 'password123',
+        'password' => 'Password123!',
+        'password_confirmation' => 'Password123!',
     ])->assertSessionHasErrors('lrn');
 
     $this->assertDatabaseCount('users', 0);
@@ -180,8 +185,8 @@ test('student registration rejects a record that already has an account', functi
         'grade_level' => 'Grade 10',
         'section_id' => $section->id,
         'email' => 'other@example.com',
-        'password' => 'password123',
-        'password_confirmation' => 'password123',
+        'password' => 'Password123!',
+        'password_confirmation' => 'Password123!',
     ])->assertSessionHasErrors('lrn');
 
     $this->assertDatabaseCount('users', 1);
@@ -207,8 +212,8 @@ test('student registration requires the section to match the grade level', funct
         'grade_level' => 'Grade 9',
         'section_id' => $gradeTenSection->id,
         'email' => 'juan@example.com',
-        'password' => 'password123',
-        'password_confirmation' => 'password123',
+        'password' => 'Password123!',
+        'password_confirmation' => 'Password123!',
     ])->assertSessionHasErrors('section_id');
 
     $this->assertDatabaseCount('users', 0);
@@ -282,8 +287,8 @@ test('parent registration only accepts a known role', function () {
         'email' => 'maria@example.com',
         'phone_number' => '09171234567',
         'relationship_to_student' => 'Wizard',
-        'password' => 'password123',
-        'password_confirmation' => 'password123',
+        'password' => 'Password123!',
+        'password_confirmation' => 'Password123!',
     ])->assertSessionHasErrors('relationship_to_student');
 
     $this->assertDatabaseCount('users', 0);
@@ -295,8 +300,8 @@ test('parent registration enforces a valid mobile number', function () {
         'email' => 'maria@example.com',
         'phone_number' => '12345',
         'relationship_to_student' => 'Father',
-        'password' => 'password123',
-        'password_confirmation' => 'password123',
+        'password' => 'Password123!',
+        'password_confirmation' => 'Password123!',
     ])->assertSessionHasErrors('phone_number');
 
     $this->assertDatabaseCount('users', 0);
@@ -327,9 +332,99 @@ test('student registration requires the suffix to match the school record', func
         'grade_level' => 'Grade 10',
         'section_id' => $section->id,
         'email' => 'juan@example.com',
-        'password' => 'password123',
-        'password_confirmation' => 'password123',
+        'password' => 'Password123!',
+        'password_confirmation' => 'Password123!',
     ])->assertSessionHasErrors('lrn');
 
     $this->assertDatabaseCount('users', 0);
+});
+
+test('verifying the otp links the student account to its school record', function () {
+    $section = Section::create([
+        'name' => 'Grade 10 - Rizal',
+        'grade_level' => 'Grade 10',
+        'school_year' => '2026-2027',
+    ]);
+
+    $student = Student::create([
+        'lrn' => '123456789099',
+        'first_name' => 'Maria',
+        'last_name' => 'Lopez',
+        'section_id' => $section->id,
+        'qr_code' => 'qr-maria-lopez',
+        'status' => 'active',
+    ]);
+
+    $this->post('/register/student', [
+        'lrn' => '123456789099',
+        'first_name' => 'Maria',
+        'last_name' => 'Lopez',
+        'grade_level' => 'Grade 10',
+        'section_id' => $section->id,
+        'email' => 'maria.student@example.com',
+        'password' => 'Password123!',
+        'password_confirmation' => 'Password123!',
+    ])->assertRedirect(route('otp.show'));
+
+    $user = User::where('email', 'maria.student@example.com')->firstOrFail();
+
+    expect($student->fresh()->user_id)->toBeNull();
+
+    $user->forceFill([
+        'otp_code' => Hash::make('123456'),
+        'otp_expires_at' => now()->addMinutes(10),
+        'otp_attempts' => 0,
+    ])->save();
+
+    $this->actingAs($user)
+        ->post(route('otp.verify'), ['code' => '123456'])
+        ->assertRedirect(route('student.dashboard'));
+
+    expect($student->fresh()->user_id)->toBe($user->id)
+        ->and($user->fresh()->email_verified_at)->not->toBeNull()
+        ->and($user->fresh()->pending_student_id)->toBeNull();
+});
+
+test('an unverified student registration can be retried with the same email', function () {
+    $section = Section::create([
+        'name' => 'Grade 10 - Rizal',
+        'grade_level' => 'Grade 10',
+        'school_year' => '2026-2027',
+    ]);
+
+    $student = Student::create([
+        'lrn' => '123456789098',
+        'first_name' => 'Jose',
+        'last_name' => 'Reyes',
+        'section_id' => $section->id,
+        'qr_code' => 'qr-jose-reyes',
+        'status' => 'active',
+    ]);
+
+    $payload = [
+        'lrn' => '123456789098',
+        'first_name' => 'Jose',
+        'last_name' => 'Reyes',
+        'grade_level' => 'Grade 10',
+        'section_id' => $section->id,
+        'email' => 'jose@example.com',
+        'password' => 'Password123!',
+        'password_confirmation' => 'Password123!',
+    ];
+
+    $this->post('/register/student', $payload)->assertRedirect(route('otp.show'));
+
+    $firstOtp = User::where('email', 'jose@example.com')->firstOrFail()->otp_code;
+
+    $this->post(route('otp.cancel'));
+
+    $this->post('/register/student', $payload)
+        ->assertSessionHasNoErrors()
+        ->assertRedirect(route('otp.show'));
+
+    expect(User::where('email', 'jose@example.com')->count())->toBe(1)
+        ->and(User::where('email', 'jose@example.com')->firstOrFail()->otp_code)->not->toBe($firstOtp)
+        ->and($student->fresh()->user_id)->toBeNull();
+
+    expect(User::where('email', 'jose@example.com')->firstOrFail()->pending_student_id)->toBe($student->id);
 });

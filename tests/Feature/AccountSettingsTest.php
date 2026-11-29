@@ -3,7 +3,9 @@
 use App\Models\Section;
 use App\Models\Student;
 use App\Models\User;
+use App\Notifications\OtpCodeNotification;
 use Illuminate\Support\Facades\Hash;
+use Illuminate\Support\Facades\Notification;
 
 it('redirects guests from account settings to the login page', function () {
     $this->get(route('account-settings.edit'))->assertRedirect(route('login'));
@@ -74,60 +76,105 @@ it('updates only the signed-in users own account', function () {
         ->and($otherUser->fresh()->email)->not->toBe($user->email);
 });
 
-it('requires the current password when changing the email address', function () {
-    $user = User::factory()->create(['role' => 'parent']);
+it('does not let non-admin accounts change their email address', function () {
+    $user = User::factory()->create(['role' => 'parent', 'email' => 'parent@example.com']);
 
     $this->actingAs($user)
         ->put(route('account-settings.update'), [
             'name' => $user->name,
-            'email' => 'changed@example.com',
-        ])
-        ->assertSessionHasErrors('current_password');
-
-    expect($user->fresh()->email)->not->toBe('changed@example.com');
-});
-
-it('changes the password when the current password is confirmed', function () {
-    $user = User::factory()->create(['role' => 'student']);
-
-    $this->actingAs($user)
-        ->put(route('account-settings.update'), [
-            'name' => $user->name,
-            'email' => $user->email,
-            'current_password' => 'password',
-            'new_password' => 'new-secret-password',
-            'new_password_confirmation' => 'new-secret-password',
+            'email' => 'someone-else@example.com',
         ])
         ->assertSessionHasNoErrors();
 
-    expect(Hash::check('new-secret-password', $user->fresh()->password))->toBeTrue();
+    expect($user->fresh()->email)->toBe('parent@example.com');
 });
 
-it('rejects an incorrect current password', function () {
-    $user = User::factory()->create(['role' => 'guard']);
+it('emails a verification code before changing an admin email', function () {
+    Notification::fake();
+
+    $user = User::factory()->create(['role' => 'admin', 'email' => 'admin@example.com']);
+    $code = null;
 
     $this->actingAs($user)
         ->put(route('account-settings.update'), [
             'name' => $user->name,
-            'email' => $user->email,
-            'current_password' => 'wrong-password',
-            'new_password' => 'new-secret-password',
-            'new_password_confirmation' => 'new-secret-password',
+            'email' => 'new-admin@example.com',
         ])
-        ->assertSessionHasErrors('current_password');
+        ->assertSessionHasNoErrors()
+        ->assertSessionHas('success');
 
-    expect(Hash::check('password', $user->fresh()->password))->toBeTrue();
+    expect($user->fresh()->email)->toBe('admin@example.com');
+
+    Notification::assertSentOnDemand(
+        OtpCodeNotification::class,
+        function (OtpCodeNotification $notification, array $channels, $notifiable) use (&$code): bool {
+            $code = $notification->code;
+
+            return $notifiable->routes['mail'] === 'new-admin@example.com';
+        }
+    );
+
+    $this->actingAs($user)
+        ->post(route('account-settings.email.verify'), ['email_code' => $code])
+        ->assertSessionHasNoErrors();
+
+    expect($user->fresh()->email)->toBe('new-admin@example.com');
+});
+
+it('rejects the wrong code for an admin email change', function () {
+    Notification::fake();
+
+    $user = User::factory()->create(['role' => 'admin', 'email' => 'admin@example.com']);
+
+    $this->actingAs($user)
+        ->put(route('account-settings.update'), [
+            'name' => $user->name,
+            'email' => 'new-admin@example.com',
+        ]);
+
+    $this->actingAs($user)
+        ->post(route('account-settings.email.verify'), ['email_code' => '000000'])
+        ->assertSessionHasErrors('email_code');
+
+    expect($user->fresh()->email)->toBe('admin@example.com');
 });
 
 it('does not allow another users email address', function () {
-    $user = User::factory()->create(['role' => 'sub_admin']);
+    $user = User::factory()->create(['role' => 'admin']);
     $otherUser = User::factory()->create(['role' => 'student']);
 
     $this->actingAs($user)
         ->put(route('account-settings.update'), [
             'name' => $user->name,
             'email' => $otherUser->email,
-            'current_password' => 'password',
         ])
         ->assertSessionHasErrors('email');
+});
+
+it('changes the password without asking for the current password', function () {
+    $user = User::factory()->create(['role' => 'student']);
+
+    $this->actingAs($user)
+        ->put(route('account-settings.update'), [
+            'name' => $user->name,
+            'new_password' => 'New-secret-password1!',
+            'new_password_confirmation' => 'New-secret-password1!',
+        ])
+        ->assertSessionHasNoErrors();
+
+    expect(Hash::check('New-secret-password1!', $user->fresh()->password))->toBeTrue();
+});
+
+it('enforces the stronger password policy', function () {
+    $user = User::factory()->create(['role' => 'guard']);
+
+    $this->actingAs($user)
+        ->put(route('account-settings.update'), [
+            'name' => $user->name,
+            'new_password' => 'weakpass',
+            'new_password_confirmation' => 'weakpass',
+        ])
+        ->assertSessionHasErrors('new_password');
+
+    expect(Hash::check('password', $user->fresh()->password))->toBeTrue();
 });

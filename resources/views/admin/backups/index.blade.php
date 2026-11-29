@@ -31,7 +31,7 @@
                         <td class="px-4 py-3"><x-ui.badge color="green">Ready</x-ui.badge></td>
                         <td class="px-4 py-3 text-sm">
                             <div class="flex flex-wrap items-center gap-x-3 gap-y-1">
-                                <a href="{{ route('admin.backups.download', $backup['filename']) }}" class="whitespace-nowrap text-indigo-600 hover:underline">Download</a>
+                                <a href="{{ route('admin.backups.download', $backup['filename']) }}" class="whitespace-nowrap text-emerald-600 hover:underline">Download</a>
                                 <button type="button" onclick="document.getElementById('restore-modal-{{ $loop->index }}').showModal()" class="whitespace-nowrap font-semibold text-red-700 hover:underline">
                                     Restore
                                 </button>

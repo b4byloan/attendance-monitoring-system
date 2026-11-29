@@ -6,15 +6,15 @@
                 <div class="grid grid-cols-1 sm:grid-cols-3 gap-4">
                     <div>
                         <label class="block text-xs text-gray-500 mb-1">Specific Date</label>
-                        <input type="date" name="date" value="{{ request('date') }}" class="w-full border border-gray-300 rounded-lg px-3 py-2 text-sm focus:outline-none focus:ring-2 focus:ring-indigo-500">
+                        <input type="date" name="date" value="{{ request('date') }}" class="w-full border border-gray-300 rounded-lg px-3 py-2 text-sm focus:outline-none focus:ring-2 focus:ring-emerald-500">
                     </div>
                     <div>
                         <label class="block text-xs text-gray-500 mb-1">Or Week</label>
-                        <input type="week" name="week" value="{{ request('week') }}" class="w-full border border-gray-300 rounded-lg px-3 py-2 text-sm focus:outline-none focus:ring-2 focus:ring-indigo-500">
+                        <input type="week" name="week" value="{{ request('week') }}" class="w-full border border-gray-300 rounded-lg px-3 py-2 text-sm focus:outline-none focus:ring-2 focus:ring-emerald-500">
                     </div>
                     <div>
                         <label class="block text-xs text-gray-500 mb-1">Or Month</label>
-                        <input type="month" name="month" value="{{ request('month') }}" class="w-full border border-gray-300 rounded-lg px-3 py-2 text-sm focus:outline-none focus:ring-2 focus:ring-indigo-500">
+                        <input type="month" name="month" value="{{ request('month') }}" class="w-full border border-gray-300 rounded-lg px-3 py-2 text-sm focus:outline-none focus:ring-2 focus:ring-emerald-500">
                     </div>
                 </div>
                 <p class="text-xs text-gray-400 mt-1">Pick only one — if more than one is filled in, Date takes priority, then Week, then Month.</p>
@@ -23,7 +23,7 @@
             <div class="grid grid-cols-1 sm:grid-cols-4 gap-4">
                 <div>
                     <label class="block text-xs text-gray-500 mb-1">School Year</label>
-                    <select name="school_year" class="w-full border border-gray-300 rounded-lg px-3 py-2 text-sm focus:outline-none focus:ring-2 focus:ring-indigo-500">
+                    <select name="school_year" class="w-full border border-gray-300 rounded-lg px-3 py-2 text-sm focus:outline-none focus:ring-2 focus:ring-emerald-500">
                         <option value="">All</option>
                         @foreach ($schoolYears as $sy)
                             <option value="{{ $sy }}" @selected(request('school_year') === $sy)>{{ $sy }}</option>
@@ -32,7 +32,7 @@
                 </div>
                 <div>
                     <label class="block text-xs text-gray-500 mb-1">Grade Level</label>
-                    <select name="grade_level" class="w-full border border-gray-300 rounded-lg px-3 py-2 text-sm focus:outline-none focus:ring-2 focus:ring-indigo-500">
+                    <select name="grade_level" class="w-full border border-gray-300 rounded-lg px-3 py-2 text-sm focus:outline-none focus:ring-2 focus:ring-emerald-500">
                         <option value="">All</option>
                         @foreach ($gradeLevels as $gl)
                             <option value="{{ $gl }}" @selected(request('grade_level') === $gl)>{{ $gl }}</option>
@@ -41,7 +41,7 @@
                 </div>
                 <div>
                     <label class="block text-xs text-gray-500 mb-1">Section</label>
-                    <select name="section_id" class="w-full border border-gray-300 rounded-lg px-3 py-2 text-sm focus:outline-none focus:ring-2 focus:ring-indigo-500">
+                    <select name="section_id" class="w-full border border-gray-300 rounded-lg px-3 py-2 text-sm focus:outline-none focus:ring-2 focus:ring-emerald-500">
                         <option value="">All</option>
                         @foreach ($sections as $section)
                             <option value="{{ $section->id }}" @selected((string) request('section_id') === (string) $section->id)>{{ $section->name }}</option>
@@ -50,7 +50,7 @@
                 </div>
                 <div>
                     <label class="block text-xs text-gray-500 mb-1">Search Name / LRN</label>
-                    <input type="text" name="search" value="{{ request('search') }}" class="w-full border border-gray-300 rounded-lg px-3 py-2 text-sm focus:outline-none focus:ring-2 focus:ring-indigo-500">
+                    <input type="text" name="search" value="{{ request('search') }}" class="w-full border border-gray-300 rounded-lg px-3 py-2 text-sm focus:outline-none focus:ring-2 focus:ring-emerald-500">
                 </div>
             </div>
 

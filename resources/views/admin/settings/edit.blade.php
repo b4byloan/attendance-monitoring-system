@@ -1,7 +1,4 @@
 <x-layout title="School Settings" :unread-count="$unreadCount" :recent-notifications="$recentNotifications">
-
-    <h2 class="text-lg font-semibold text-gray-900 mb-6">School Settings</h2>
-
     <form method="POST" action="{{ route('admin.settings.update') }}" enctype="multipart/form-data" class="space-y-6">
         @csrf
         @method('PUT')
@@ -220,7 +217,7 @@
                 <p class="text-xs text-gray-500 mt-1">Never edited here — set <code>SEMAPHORE_API_KEY</code> directly in your project's <code>.env</code> file.</p>
             </div> --}}
             <label class="flex items-center text-sm gap-2">
-                <input type="checkbox" name="sms_enabled" value="1" @checked(old('sms_enabled', $settings->sms_enabled)) class="rounded border-gray-300 text-indigo-600 focus:ring-indigo-500">
+                <input type="checkbox" name="sms_enabled" value="1" @checked(old('sms_enabled', $settings->sms_enabled)) class="rounded border-gray-300 text-emerald-600 focus:ring-emerald-500">
                 Enable SMS notifications
             </label>
         </x-ui.card>

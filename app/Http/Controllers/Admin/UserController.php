@@ -13,6 +13,7 @@ use App\Services\OtpService;
 use Illuminate\Database\Eloquent\Builder;
 use Illuminate\Http\RedirectResponse;
 use Illuminate\Http\Request;
+use Illuminate\Pagination\LengthAwarePaginator;
 use Illuminate\Support\Facades\Password;
 use Illuminate\Support\Str;
 use Illuminate\Validation\Rule;
@@ -28,7 +29,7 @@ class UserController extends Controller
     /** @var array<int, string> */
     private const ROLE_TABS = ['admin', 'teachers', 'guard'];
 
-    public function index(Request $request): View
+    public function index(Request $request): View|RedirectResponse
     {
         $search = trim((string) $request->input('search'));
         $tab = (string) $request->input('tab', 'students');
@@ -94,9 +95,15 @@ class UserController extends Controller
 
             $this->applyStudentSorting($studentsQuery, $sort, $direction);
 
-            $data['students'] = $studentsQuery
+            $students = $studentsQuery
                 ->paginate(10, ['*'], 'students_page')
                 ->withQueryString();
+
+            if ($redirect = $this->redirectToLastValidPage($request, $students, 'students_page')) {
+                return $redirect;
+            }
+
+            $data['students'] = $students;
         } elseif ($tab === 'guardians') {
             $guardiansQuery = Guardian::query()
                 ->withCount('students')
@@ -117,9 +124,15 @@ class UserController extends Controller
 
             $this->applyGuardianSorting($guardiansQuery, $sort, $direction);
 
-            $data['guardians'] = $guardiansQuery
+            $guardians = $guardiansQuery
                 ->paginate(10, ['*'], 'guardians_page')
                 ->withQueryString();
+
+            if ($redirect = $this->redirectToLastValidPage($request, $guardians, 'guardians_page')) {
+                return $redirect;
+            }
+
+            $data['guardians'] = $guardians;
         } else {
             $roles = $tab === 'teachers' ? User::teachingRoles() : [$tab];
 
@@ -130,9 +143,15 @@ class UserController extends Controller
             $usersQuery = $this->accountQuery($roles, $search)->with('sections');
             $this->applyAccountSorting($usersQuery, $sort, $direction);
 
-            $data['users'] = $usersQuery
+            $users = $usersQuery
                 ->paginate(10)
                 ->withQueryString();
+
+            if ($redirect = $this->redirectToLastValidPage($request, $users, $users->getPageName())) {
+                return $redirect;
+            }
+
+            $data['users'] = $users;
         }
 
         return view('admin.users.index', $data)->with($this->notificationBellData());
@@ -150,7 +169,7 @@ class UserController extends Controller
         $validated = $request->validate([
             'name' => ['required', 'string', 'max:255'],
             'email' => ['required', 'email', 'max:255', Rule::unique('users', 'email')],
-            'password' => ['required', 'string', 'min:8', 'confirmed'],
+            'password' => ['required', 'string', 'confirmed', \Illuminate\Validation\Rules\Password::defaults()],
             'role' => ['required', Rule::in(array_keys(User::roleOptions()))],
             'section_ids' => ['nullable', 'array'],
             'section_ids.*' => ['integer', 'exists:sections,id'],
@@ -260,7 +279,7 @@ class UserController extends Controller
 
         $validated = $request->validate([
             'email' => ['required', 'email', 'max:255', Rule::unique('users', 'email')],
-            'password' => ['required', 'string', 'min:8', 'confirmed'],
+            'password' => ['required', 'string', 'confirmed', \Illuminate\Validation\Rules\Password::defaults()],
             'section_ids' => ['nullable', 'array'],
             'section_ids.*' => ['integer', 'exists:sections,id'],
         ]);
@@ -305,7 +324,7 @@ class UserController extends Controller
             'name' => ['required', 'string', 'max:255'],
             'email' => ['required', 'email', 'max:255', Rule::unique('users', 'email')->ignore($user->id)],
             'role' => ['required', Rule::in(array_keys(User::roleOptions()))],
-            'password' => ['nullable', 'string', 'min:8', 'confirmed'],
+            'password' => ['nullable', 'string', 'confirmed', \Illuminate\Validation\Rules\Password::defaults()],
             'section_ids' => ['nullable', 'array'],
             'section_ids.*' => ['integer', 'exists:sections,id'],
             'lrn' => ['nullable', 'required_if:role,student', 'digits:12'],
@@ -397,7 +416,7 @@ class UserController extends Controller
         }
 
         $validated = $request->validate([
-            'password' => ['required', 'string', 'min:8', 'confirmed'],
+            'password' => ['required', 'string', 'confirmed', \Illuminate\Validation\Rules\Password::defaults()],
         ]);
 
         $user->update(['password' => $validated['password']]);
@@ -431,7 +450,7 @@ class UserController extends Controller
         return back()->with('success', 'Account status updated.');
     }
 
-    public function destroy(User $user): RedirectResponse
+    public function destroy(Request $request, User $user): RedirectResponse
     {
         if ($user->id === auth()->id()) {
             return back()->withErrors(['delete' => 'You cannot delete your own account.']);
@@ -443,8 +462,23 @@ class UserController extends Controller
 
         $user->delete();
 
-        return redirect()->route('admin.users.index', ['tab' => $this->tabForRole($user->role)])
+        return $this->redirectAfterForm($request, route('admin.users.index', ['tab' => $this->tabForRole($user->role)]))
             ->with('success', 'Account deleted.');
+    }
+
+    /**
+     * When the current page has no rows left (for example after deleting the
+     * last account on it), send the browser to the last page that still has rows.
+     */
+    private function redirectToLastValidPage(Request $request, LengthAwarePaginator $paginator, string $pageParameter): ?RedirectResponse
+    {
+        $lastPage = max($paginator->lastPage(), 1);
+
+        if ($paginator->currentPage() <= $lastPage) {
+            return null;
+        }
+
+        return redirect()->to($request->fullUrlWithQuery([$pageParameter => $lastPage]));
     }
 
     /**

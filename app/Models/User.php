@@ -5,9 +5,11 @@ namespace App\Models;
 use App\Notifications\ResetPasswordNotification;
 use Illuminate\Database\Eloquent\Casts\Attribute;
 use Illuminate\Database\Eloquent\Factories\HasFactory;
+use Illuminate\Database\Eloquent\Relations\BelongsTo;
 use Illuminate\Foundation\Auth\User as Authenticatable;
 use Illuminate\Notifications\Notifiable;
 use Illuminate\Support\Carbon;
+use Illuminate\Support\Facades\DB;
 
 class User extends Authenticatable
 {
@@ -80,6 +82,60 @@ class User extends Authenticatable
     public function student()
     {
         return $this->hasOne(Student::class);
+    }
+
+    /**
+     * The student record a self-registered account is waiting to claim.
+     */
+    public function pendingStudent(): BelongsTo
+    {
+        return $this->belongsTo(Student::class, 'pending_student_id');
+    }
+
+    /**
+     * The guardian record a self-registered account is waiting to claim.
+     */
+    public function pendingGuardian(): BelongsTo
+    {
+        return $this->belongsTo(Guardian::class, 'pending_guardian_id');
+    }
+
+    /**
+     * A self-registered account stays pending (and its email remains
+     * reclaimable) until its email address has been verified with an OTP.
+     */
+    public function hasPendingRegistration(): bool
+    {
+        return $this->pending_student_id !== null || $this->pending_guardian_id !== null;
+    }
+
+    /**
+     * Link the school records this account registered for now that the email
+     * address has been verified.
+     */
+    public function completePendingRegistration(): void
+    {
+        if (! $this->hasPendingRegistration()) {
+            return;
+        }
+
+        DB::transaction(function (): void {
+            if ($this->pendingStudent) {
+                $this->pendingStudent->update(['user_id' => $this->id]);
+            }
+
+            if ($this->pendingGuardian) {
+                $this->pendingGuardian->update([
+                    'user_id' => $this->id,
+                    'email' => $this->email,
+                ]);
+            }
+
+            $this->forceFill([
+                'pending_student_id' => null,
+                'pending_guardian_id' => null,
+            ])->save();
+        });
     }
 
     public function dashboardRoute(): string

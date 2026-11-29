@@ -93,8 +93,8 @@ it('creates staff accounts from the unified form and assigns teacher sections', 
             'middle_name' => 'Q',
             'last_name' => 'Teacher',
             'email' => 'jane.teacher@example.com',
-            'password' => 'secret-password',
-            'password_confirmation' => 'secret-password',
+            'password' => 'Secret-password1!',
+            'password_confirmation' => 'Secret-password1!',
             'section_ids' => [$section->id],
         ])
         ->assertRedirect(route('admin.users.index', ['tab' => 'teachers']));
@@ -112,8 +112,8 @@ it('creates staff accounts from the unified form and assigns teacher sections', 
             'first_name' => 'Gate',
             'last_name' => 'Keeper',
             'email' => 'gate.keeper@example.com',
-            'password' => 'secret-password',
-            'password_confirmation' => 'secret-password',
+            'password' => 'Secret-password1!',
+            'password_confirmation' => 'Secret-password1!',
         ])
         ->assertRedirect(route('admin.users.index', ['tab' => 'guard']));
 

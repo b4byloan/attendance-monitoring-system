@@ -94,13 +94,13 @@ it('resets the password with a valid token', function () {
     $this->post(route('password.store'), [
         'token' => $token,
         'email' => $user->email,
-        'password' => 'newpassword123',
-        'password_confirmation' => 'newpassword123',
+        'password' => 'newPassword123!',
+        'password_confirmation' => 'newPassword123!',
     ])
         ->assertRedirect(route('login'))
         ->assertSessionHas('status');
 
-    expect(Hash::check('newpassword123', $user->fresh()->password))->toBeTrue();
+    expect(Hash::check('newPassword123!', $user->fresh()->password))->toBeTrue();
 
     $this->assertDatabaseMissing('password_reset_tokens', ['email' => $user->email]);
 });
@@ -116,8 +116,8 @@ it('refuses to reset the password with an invalid token', function () {
     $this->post(route('password.store'), [
         'token' => 'not-a-real-token',
         'email' => $user->email,
-        'password' => 'newpassword123',
-        'password_confirmation' => 'newpassword123',
+        'password' => 'newPassword123!',
+        'password_confirmation' => 'newPassword123!',
     ])->assertSessionHasErrors('email');
 
     expect(Hash::check('oldpassword', $user->fresh()->password))->toBeTrue();

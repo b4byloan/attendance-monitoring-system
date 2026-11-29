@@ -169,7 +169,7 @@
         @elseif ($activeTab === 'guardians')
             <x-ui.card title="Guardians">
                 @forelse ($student->guardians as $guardian)
-                    <a href="{{ route('admin.guardians.show', $guardian) }}" class="block py-2 border-b border-gray-100 text-sm last:border-0 hover:text-indigo-600">
+                    <a href="{{ route('admin.guardians.show', $guardian) }}" class="block py-2 border-b border-gray-100 text-sm last:border-0 hover:text-emerald-600">
                         {{ $guardian->first_name }} {{ $guardian->last_name }}
                         <span class="text-gray-400">— {{ $guardian->relationship_to_student ?? 'Guardian' }}</span>
                     </a>

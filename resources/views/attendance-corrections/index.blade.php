@@ -3,12 +3,12 @@
     <div class="mb-4 flex flex-wrap items-center justify-between gap-2">
         @if ($canReview)
             <div class="flex flex-wrap gap-2">
-                <a href="{{ route('attendance-corrections.index') }}" class="px-3 py-1.5 rounded-lg text-sm {{ !request('status') ? 'bg-indigo-600 text-white' : 'bg-white border border-gray-300 text-gray-700' }}">All</a>
-                <a href="{{ route('attendance-corrections.index', ['status' => 'pending']) }}" class="px-3 py-1.5 rounded-lg text-sm {{ request('status') === 'pending' ? 'bg-indigo-600 text-white' : 'bg-white border border-gray-300 text-gray-700' }}">
+                <a href="{{ route('attendance-corrections.index') }}" class="px-3 py-1.5 rounded-lg text-sm {{ !request('status') ? 'bg-emerald-600 text-white' : 'bg-white border border-gray-300 text-gray-700' }}">All</a>
+                <a href="{{ route('attendance-corrections.index', ['status' => 'pending']) }}" class="px-3 py-1.5 rounded-lg text-sm {{ request('status') === 'pending' ? 'bg-emerald-600 text-white' : 'bg-white border border-gray-300 text-gray-700' }}">
                     Pending @if($pendingCount) ({{ $pendingCount }}) @endif
                 </a>
-                <a href="{{ route('attendance-corrections.index', ['status' => 'approved']) }}" class="px-3 py-1.5 rounded-lg text-sm {{ request('status') === 'approved' ? 'bg-indigo-600 text-white' : 'bg-white border border-gray-300 text-gray-700' }}">Approved</a>
-                <a href="{{ route('attendance-corrections.index', ['status' => 'rejected']) }}" class="px-3 py-1.5 rounded-lg text-sm {{ request('status') === 'rejected' ? 'bg-indigo-600 text-white' : 'bg-white border border-gray-300 text-gray-700' }}">Rejected</a>
+                <a href="{{ route('attendance-corrections.index', ['status' => 'approved']) }}" class="px-3 py-1.5 rounded-lg text-sm {{ request('status') === 'approved' ? 'bg-emerald-600 text-white' : 'bg-white border border-gray-300 text-gray-700' }}">Approved</a>
+                <a href="{{ route('attendance-corrections.index', ['status' => 'rejected']) }}" class="px-3 py-1.5 rounded-lg text-sm {{ request('status') === 'rejected' ? 'bg-emerald-600 text-white' : 'bg-white border border-gray-300 text-gray-700' }}">Rejected</a>
             </div>
         @endif
 
@@ -99,7 +99,7 @@
                     <div>
                         <label for="reject-remarks-{{ $c->id }}" class="block text-sm font-medium text-gray-700 mb-1">Reason for rejecting</label>
                         <textarea id="reject-remarks-{{ $c->id }}" name="admin_remarks" rows="3" required
-                                  class="max-h-40 w-full resize-y overflow-y-auto border border-gray-300 rounded-lg px-3 py-2 text-sm focus:outline-none focus:ring-2 focus:ring-indigo-500"></textarea>
+                                  class="max-h-40 w-full resize-y overflow-y-auto border border-gray-300 rounded-lg px-3 py-2 text-sm focus:outline-none focus:ring-2 focus:ring-emerald-500"></textarea>
                     </div>
                 </x-slot:fields>
             </x-ui.confirm-modal>

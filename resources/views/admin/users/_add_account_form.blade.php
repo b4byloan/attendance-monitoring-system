@@ -185,7 +185,7 @@
                 @foreach ($sections as $section)
                     <label class="flex items-center gap-2 text-sm text-gray-700">
                         <input type="checkbox" name="section_ids[]" value="{{ $section->id }}"
-                               @checked(in_array($section->id, old('section_ids', []))) class="h-4 w-4 rounded border-gray-300 text-indigo-600 focus:ring-indigo-500">
+                               @checked(in_array($section->id, old('section_ids', []))) class="h-4 w-4 rounded border-gray-300 text-emerald-600 focus:ring-emerald-500">
                         {{ $section->name }}
                     </label>
                 @endforeach
@@ -198,7 +198,7 @@
     <dialog id="add-user-otp-modal" class="w-full max-w-md rounded-lg p-0 shadow-xl backdrop:bg-black/40">
         <div class="relative p-6">
             <button type="button" data-otp-cancel aria-label="Close dialog"
-                    class="absolute left-3 top-3 inline-flex h-8 w-8 items-center justify-center rounded-full text-gray-400 transition hover:bg-gray-100 hover:text-gray-700 focus:outline-none focus:ring-2 focus:ring-indigo-500">
+                    class="absolute left-3 top-3 inline-flex h-8 w-8 items-center justify-center rounded-full text-gray-400 transition hover:bg-gray-100 hover:text-gray-700 focus:outline-none focus:ring-2 focus:ring-emerald-500">
                 <x-ui.icon name="x" class="h-4 w-4" />
             </button>
 

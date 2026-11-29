@@ -55,14 +55,14 @@
                     </div>
                     <input id="user-search" type="text" name="search" value="{{ $search }}"
                            placeholder="{{ $searchPlaceholder }}"
-                           class="block w-full rounded-lg border border-gray-300 bg-gray-50 p-2.5 pl-10 text-sm text-gray-900 focus:border-blue-500 focus:ring-blue-500">
+                           class="block w-full rounded-lg border border-gray-300 bg-gray-50 p-2.5 pl-10 text-sm text-gray-900 focus:border-emerald-500 focus:ring-emerald-500">
                 </div>
             </div>
             @if ($tab === 'students')
                 <div class="sm:w-56">
                     <label for="user-section-filter" class="sr-only">Section</label>
                     <select id="user-section-filter" name="section"
-                            class="block w-full rounded-lg border border-gray-300 bg-gray-50 p-2.5 text-sm text-gray-900 focus:border-blue-500 focus:ring-blue-500">
+                            class="block w-full rounded-lg border border-gray-300 bg-gray-50 p-2.5 text-sm text-gray-900 focus:border-emerald-500 focus:ring-emerald-500">
                         <option value="">All Sections</option>
                         @foreach ($sections as $section)
                             <option value="{{ $section->id }}" @selected((int) request('section') === $section->id)>{{ $section->name }}</option>
@@ -134,7 +134,7 @@
                             </td>
                             <td class="px-4 py-4 text-sm">
                                 <div class="flex flex-wrap items-center gap-x-3 gap-y-1">
-                                    <a href="{{ route('admin.students.show', $student) }}" class="whitespace-nowrap font-medium text-blue-600 hover:underline">View/Edit</a>
+                                    <a href="{{ route('admin.students.show', $student) }}" class="whitespace-nowrap font-medium text-emerald-600 hover:underline">View/Edit</a>
                                     <button type="button" onclick="document.getElementById('student-qr-modal-{{ $student->id }}').showModal()" class="whitespace-nowrap font-medium text-purple-600 hover:underline">QR</button>
                                     @if ($student->user)
                                         <button type="button" onclick="document.getElementById('student-reset-password-modal-{{ $student->id }}').showModal()" class="whitespace-nowrap font-medium text-emerald-600 hover:underline">Reset password</button>
@@ -181,6 +181,9 @@
                 form-method="DELETE"
                 confirm-label="Yes, delete"
                 :countdown="5">
+                <x-slot:fields>
+                    <input type="hidden" name="redirect_to" value="{{ request()->fullUrl() }}">
+                </x-slot:fields>
                 This removes the student record{{ $student->user ? ' and their portal account' : '' }}, freeing the email address for a new registration.
                 It only works if this student has no attendance history. Otherwise, deactivate them instead.
             </x-ui.confirm-modal>
@@ -241,7 +244,7 @@
                             <td class="px-4 py-4 font-medium text-gray-900">{{ $guardian->students_count }}</td>
                             <td class="px-4 py-4 text-sm">
                                 <div class="flex flex-wrap items-center gap-x-3 gap-y-1">
-                                    <a href="{{ route('admin.guardians.show', $guardian) }}" class="whitespace-nowrap font-medium text-blue-600 hover:underline">View/Edit</a>
+                                    <a href="{{ route('admin.guardians.show', $guardian) }}" class="whitespace-nowrap font-medium text-emerald-600 hover:underline">View/Edit</a>
                                     <button type="button" onclick="document.getElementById('guardian-delete-modal-{{ $guardian->id }}').showModal()" class="whitespace-nowrap font-medium text-red-600 hover:underline">Delete</button>
                                 </div>
                             </td>
@@ -266,6 +269,9 @@
                 form-method="DELETE"
                 confirm-label="Yes, delete"
                 :countdown="5">
+                <x-slot:fields>
+                    <input type="hidden" name="redirect_to" value="{{ request()->fullUrl() }}">
+                </x-slot:fields>
                 This removes the guardian record{{ $guardian->user ? ' and their portal account' : '' }}, freeing the email address for a new registration.
                 @if ($guardian->students_count > 0)
                     This guardian is linked to {{ $guardian->students_count }} student(s). Deleting will remove those links too.

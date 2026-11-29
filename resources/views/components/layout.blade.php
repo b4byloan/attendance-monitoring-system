@@ -189,7 +189,7 @@
         </header>
 
         <main class="min-h-0 flex-1 overflow-y-auto px-4 pb-4 lg:px-8 lg:pb-8" style="contain: layout paint">
-            <div class="pt-4 lg:pt-8">
+            <div class="">
                 {{ $slot }}
             </div>
         </main>

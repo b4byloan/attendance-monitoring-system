@@ -25,7 +25,7 @@
              class="mb-2 h-24 w-auto rounded border border-gray-200 object-cover">
     @endif
     <input type="file" name="image" accept="image/*"
-           class="w-full rounded-lg border border-gray-300 px-3 py-2 text-sm focus:outline-none focus:ring-2 focus:ring-indigo-500">
+           class="w-full rounded-lg border border-gray-300 px-3 py-2 text-sm focus:outline-none focus:ring-2 focus:ring-emerald-500">
     <p class="mt-1 text-xs text-gray-500">Shown on announcement cards. JPG, PNG, GIF, BMP or WebP, maximum 5 MB.</p>
     @error('image')<p class="text-red-600 text-xs mt-1">{{ $message }}</p>@enderror
 </div>
@@ -66,7 +66,7 @@
 @isset($announcement)
     @if ($allowSchoolWide || $sections->count() > 1)
         <label class="flex items-center gap-2 text-sm text-gray-700">
-            <input type="checkbox" name="is_pinned" value="1" @checked(old('is_pinned', $announcement->is_pinned)) class="h-4 w-4 rounded border-gray-300 text-indigo-600 focus:ring-indigo-500">
+            <input type="checkbox" name="is_pinned" value="1" @checked(old('is_pinned', $announcement->is_pinned)) class="h-4 w-4 rounded border-gray-300 text-emerald-600 focus:ring-emerald-500">
             Pin this announcement to the top
         </label>
     @endif
