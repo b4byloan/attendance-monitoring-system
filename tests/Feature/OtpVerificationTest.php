@@ -127,6 +127,58 @@ it('sends an otp when an unverified account signs in', function () {
     Notification::assertSentTo($user, OtpCodeNotification::class);
 });
 
+it('allows the configured local account to sign in without marking its email verified', function () {
+    Notification::fake();
+    config([
+        'app.env' => 'local',
+        'auth.otp_bypass.enabled' => true,
+        'auth.otp_bypass.email' => 'rafhaelcarlos78@gmail.com',
+    ]);
+
+    $user = User::factory()->create([
+        'email' => 'rafhaelcarlos78@gmail.com',
+        'role' => 'admin',
+        'is_active' => true,
+        'email_verified_at' => null,
+        'password' => 'password123',
+    ]);
+
+    $this->post('/login', [
+        'email' => $user->email,
+        'password' => 'password123',
+    ])->assertRedirect(route('admin.dashboard'));
+
+    $this->assertAuthenticatedAs($user);
+    $this->get(route('admin.dashboard'))->assertOk();
+
+    expect($user->fresh()->email_verified_at)->toBeNull();
+    Notification::assertNotSentTo($user, OtpCodeNotification::class);
+});
+
+it('does not allow otp bypass outside local environment', function () {
+    Notification::fake();
+    config([
+        'app.env' => 'production',
+        'auth.otp_bypass.enabled' => true,
+        'auth.otp_bypass.email' => 'otp.admin@example.com',
+    ]);
+
+    $user = User::factory()->create([
+        'email' => 'otp.admin@example.com',
+        'role' => 'admin',
+        'is_active' => true,
+        'email_verified_at' => null,
+        'password' => 'password123',
+    ]);
+
+    $this->post('/login', [
+        'email' => $user->email,
+        'password' => 'password123',
+    ])->assertRedirect(route('otp.show'));
+
+    Notification::assertSentTo($user, OtpCodeNotification::class);
+});
+
 it('creates admin accounts unverified and emails an otp', function () {
     Notification::fake();
 

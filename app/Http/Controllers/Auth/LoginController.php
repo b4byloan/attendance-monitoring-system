@@ -4,6 +4,8 @@ namespace App\Http\Controllers\Auth;
 
 use App\Http\Controllers\Controller;
 use App\Models\Setting;
+use App\Models\User;
+use App\Services\OtpBypassService;
 use App\Services\OtpService;
 use Illuminate\Http\RedirectResponse;
 use Illuminate\Http\Request;
@@ -13,14 +15,21 @@ use Illuminate\View\View;
 
 class LoginController extends Controller
 {
-    public function __construct(private readonly OtpService $otp) {}
+    public function __construct(
+        private readonly OtpService $otp,
+        private readonly OtpBypassService $otpBypass
+    ) {}
 
-    public function create(): View|RedirectResponse
+    public function create(Request $request): View|RedirectResponse
     {
         if (Auth::check()) {
+            /** @var User $user */
             $user = Auth::user();
 
-            return redirect()->route($user->email_verified_at === null ? 'otp.show' : $user->dashboardRoute());
+            $requiresOtp = $user->email_verified_at === null
+                && ! $this->otpBypass->isActiveFor($request, $user);
+
+            return redirect()->route($requiresOtp ? 'otp.show' : $user->dashboardRoute());
         }
 
         return view('auth.login', ['schoolSettings' => Setting::current()]);
@@ -50,7 +59,9 @@ class LoginController extends Controller
             ]);
         }
 
-        if ($user->email_verified_at === null) {
+        if ($user->email_verified_at === null && $this->otpBypass->isEnabledFor($user)) {
+            $this->otpBypass->activate($request, $user);
+        } elseif ($user->email_verified_at === null) {
             if (! $this->otp->hasPendingCode($user)) {
                 $this->otp->send($user);
             }

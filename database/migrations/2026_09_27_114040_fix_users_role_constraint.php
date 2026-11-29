@@ -9,6 +9,10 @@ return new class extends Migration
 {
     public function up(): void
     {
+        if (DB::getDriverName() !== 'sqlite') {
+            return;
+        }
+
         Schema::create('users_new', function (Blueprint $table) {
             $table->id();
             $table->string('name');

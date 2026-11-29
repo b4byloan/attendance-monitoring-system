@@ -20,7 +20,10 @@ return new class extends Migration
 
             // One record per student, subject and day; a second subject scan
             // on the same day is a duplicate, not a second attendance entry.
-            $table->unique(['student_id', 'subject_id', 'attendance_date']);
+            $table->unique(
+                ['student_id', 'subject_id', 'attendance_date'],
+                'subject_attendance_student_subject_date_unique'
+            );
             $table->index(['subject_id', 'attendance_date']);
             $table->index('attendance_date');
         });

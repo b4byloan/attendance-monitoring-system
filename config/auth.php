@@ -20,6 +20,11 @@ return [
         'passwords' => env('AUTH_PASSWORD_BROKER', 'users'),
     ],
 
+    'otp_bypass' => [
+        'enabled' => env('OTP_BYPASS_ENABLED', false),
+        'email' => env('OTP_BYPASS_EMAIL'),
+    ],
+
     /*
     |--------------------------------------------------------------------------
     | Authentication Guards

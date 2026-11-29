@@ -5,6 +5,7 @@ namespace App\Http\Controllers\Auth;
 use App\Http\Controllers\Controller;
 use App\Models\Setting;
 use App\Models\User;
+use App\Services\OtpBypassService;
 use App\Services\OtpService;
 use Illuminate\Http\RedirectResponse;
 use Illuminate\Http\Request;
@@ -13,7 +14,7 @@ use Illuminate\View\View;
 
 class OtpController extends Controller
 {
-    public function show(Request $request): View|RedirectResponse
+    public function show(Request $request, OtpBypassService $otpBypass): View|RedirectResponse
     {
         $user = $request->user();
 
@@ -22,6 +23,10 @@ class OtpController extends Controller
         }
 
         if ($user->email_verified_at !== null) {
+            return redirect()->route($user->dashboardRoute());
+        }
+
+        if ($otpBypass->isActiveFor($request, $user)) {
             return redirect()->route($user->dashboardRoute());
         }
 
