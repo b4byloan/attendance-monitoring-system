@@ -7,7 +7,9 @@ use App\Http\Controllers\Concerns\RedirectsAfterForm;
 use App\Http\Controllers\Controller;
 use App\Models\Guardian;
 use App\Models\Student;
+use Illuminate\Http\RedirectResponse;
 use Illuminate\Http\Request;
+use Illuminate\Support\Facades\Password;
 
 class GuardianController extends Controller
 {
@@ -81,6 +83,23 @@ class GuardianController extends Controller
         return back()->with('success', 'Student link removed.');
     }
 
+    public function resetPassword(Guardian $guardian): RedirectResponse
+    {
+        $user = $guardian->user;
+
+        if (! $user || ! $user->email) {
+            return back()->withErrors(['password' => 'This guardian has not registered a portal account yet.']);
+        }
+
+        $status = Password::sendResetLink(['email' => $user->email]);
+
+        if ($status === Password::RESET_LINK_SENT) {
+            return back()->with('success', 'Password reset email sent to '.$user->email.'.');
+        }
+
+        return back()->withErrors(['password' => __($status)]);
+    }
+
     private function validateGuardian(Request $request, ?int $ignoreId = null): array
     {
         $request->merge([
@@ -89,6 +108,7 @@ class GuardianController extends Controller
 
         return $request->validate([
             'first_name' => ['required', 'string', 'max:255'],
+            'middle_name' => ['required', 'string', 'max:255'],
             'last_name' => ['required', 'string', 'max:255'],
             'email' => ['nullable', 'email', 'unique:guardians,email'.($ignoreId ? ",{$ignoreId}" : '')],
             'phone_number' => ['required', 'digits:11', 'regex:/^09\d{9}$/'],

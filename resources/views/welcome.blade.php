@@ -1,7 +1,9 @@
 <x-public-layout title="Home" :school-settings="$schoolSettings" active="home">
 
     {{-- Hero --}}
-    <section class="relative overflow-hidden bg-gradient-to-br from-emerald-950 via-emerald-900 to-teal-900">
+    <section class="relative overflow-hidden bg-emerald-950 bg-cover bg-center"
+             style="background-image: url('{{ asset('images/auth/campus.jpg') }}');">
+        <div class="absolute inset-0 bg-gradient-to-r from-emerald-950/95 via-emerald-950/85 to-emerald-900/70" aria-hidden="true"></div>
         <div class="pointer-events-none absolute -right-24 -top-24 h-72 w-72 rounded-full bg-emerald-400/10 blur-3xl" aria-hidden="true"></div>
         <div class="pointer-events-none absolute -bottom-32 -left-20 h-72 w-72 rounded-full bg-teal-300/10 blur-3xl" aria-hidden="true"></div>
 

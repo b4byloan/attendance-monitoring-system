@@ -52,15 +52,15 @@
         </div>
 
         <div data-account-panel="all">
-            <label class="block text-sm font-medium text-gray-700 mb-1">Full Middle Name</label>
+            <label class="block text-sm font-medium text-gray-700 mb-1">Middle Name or Initial</label>
             <x-ui.form-field icon="user" name="middle_name">
                 <input type="text" name="middle_name" value="{{ old('middle_name') }}" maxlength="255"
                        data-account-name="middle"
-                       data-required-for="student" placeholder="Full middle name (e.g. Dela Cruz)"
+                       data-required-for="student guardian" placeholder="Middle name or initial (e.g. Dela Cruz or D)"
                        data-uppercase="student" autocapitalize="characters"
                        class="w-full border-0 bg-transparent px-3 py-2 text-sm text-gray-900 outline-none focus:ring-0">
             </x-ui.form-field>
-            <p class="mt-1 text-xs text-gray-500">Enter the complete middle name — do not enter the middle initial only. Required for students.</p>
+            <p class="mt-1 text-xs text-gray-500">A middle name or initial is accepted. Required for students and guardians.</p>
             @error('middle_name')<p class="text-red-600 text-xs mt-1">{{ $message }}</p>@enderror
         </div>
 
@@ -183,6 +183,15 @@
     </div>
 
     <div data-account-panel="teacher" class="mt-4 rounded-lg border border-gray-200 p-4">
+        <div class="mb-4">
+            <label class="block text-sm font-medium text-gray-700 mb-1">Honorific</label>
+            <x-ui.form-field icon="user" name="honorific">
+                <input type="text" name="honorific" value="{{ old('honorific', 'Teacher') }}" readonly maxlength="50" data-required-for="teacher"
+                       class="w-full border-0 bg-transparent px-3 py-2 text-sm text-gray-900 outline-none focus:ring-0">
+            </x-ui.form-field>
+            <p class="mt-1 text-xs text-gray-500">This will appear before the teacher's name.</p>
+            @error('honorific')<p class="text-red-600 text-xs mt-1">{{ $message }}</p>@enderror
+        </div>
         <p class="mb-2 text-sm font-semibold text-gray-700">Assigned Sections (Teachers)</p>
         @if ($sections->isEmpty())
             <p class="text-xs text-gray-500">No sections have been created yet.</p>
@@ -255,7 +264,11 @@
                         const name = parts.join(' ');
 
                         if (preview) {
-                            preview.textContent = 'New ' + (labels[type] || 'User') + (name ? ': ' + name : '');
+                            const honorific = type === 'teacher' ? form.querySelector('[name="honorific"]') : null;
+                            const displayName = honorific ? [honorific.value.trim(), name].filter(Boolean).join(' ') : name;
+                            const prefix = type === 'teacher' ? 'New account' : 'New ' + (labels[type] || 'User');
+
+                            preview.textContent = prefix + (displayName ? ': ' + displayName : '');
                         }
                     }
 

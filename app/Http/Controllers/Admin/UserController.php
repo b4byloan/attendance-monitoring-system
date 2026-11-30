@@ -7,6 +7,7 @@ use App\Http\Controllers\Concerns\RedirectsAfterForm;
 use App\Http\Controllers\Controller;
 use App\Models\Guardian;
 use App\Models\Section;
+use App\Models\Setting;
 use App\Models\Student;
 use App\Models\User;
 use App\Services\OtpService;
@@ -72,6 +73,7 @@ class UserController extends Controller
         if ($tab === 'students') {
             $studentsQuery = Student::query()
                 ->with('section', 'user')
+                ->withCount(['attendanceRecords as late_count' => fn ($q) => $q->where('is_late', true)])
                 ->when($search !== '', function ($query) use ($search): void {
                     $terms = $this->searchTerms($search);
 
@@ -104,8 +106,10 @@ class UserController extends Controller
             }
 
             $data['students'] = $students;
+            $data['lateThreshold'] = Setting::current()->lateFlagThreshold();
         } elseif ($tab === 'guardians') {
             $guardiansQuery = Guardian::query()
+                ->with('user')
                 ->withCount('students')
                 ->when($search !== '', function ($query) use ($search): void {
                     $terms = $this->searchTerms($search);
@@ -114,6 +118,7 @@ class UserController extends Controller
                         foreach ($terms as $term) {
                             $query->where(function ($query) use ($term): void {
                                 $query->where('first_name', 'like', "%{$term}%")
+                                    ->orWhere('middle_name', 'like', "%{$term}%")
                                     ->orWhere('last_name', 'like', "%{$term}%")
                                     ->orWhere('email', 'like', "%{$term}%")
                                     ->orWhere('phone_number', 'like', "%{$term}%");
@@ -171,13 +176,23 @@ class UserController extends Controller
             'email' => ['required', 'email', 'max:255', Rule::unique('users', 'email')],
             'password' => ['required', 'string', 'confirmed', \Illuminate\Validation\Rules\Password::defaults()],
             'role' => ['required', Rule::in(array_keys(User::roleOptions()))],
+            'honorific' => [
+                Rule::requiredIf(fn (): bool => $request->input('role') === 'teacher'),
+                'nullable',
+                'string',
+                'max:50',
+            ],
             'section_ids' => ['nullable', 'array'],
             'section_ids.*' => ['integer', 'exists:sections,id'],
         ]);
 
+        if ($validated['role'] === 'teacher') {
+            $validated['name'] = trim($validated['honorific'].' '.$validated['name']);
+        }
+
         $validated['is_active'] = true;
 
-        $user = User::create(collect($validated)->except(['section_ids'])->all());
+        $user = User::create(collect($validated)->except(['section_ids', 'honorific'])->all());
 
         if (in_array($user->role, User::teachingRoles(), true)) {
             $user->sections()->sync($validated['section_ids'] ?? []);
@@ -203,12 +218,18 @@ class UserController extends Controller
             'account_type' => ['required', Rule::in(['student', 'guardian', 'teacher', 'admin', 'guard'])],
             'first_name' => ['required', 'string', 'max:255'],
             'middle_name' => [
-                Rule::requiredIf(fn (): bool => $request->input('account_type') === 'student'),
+                Rule::requiredIf(fn (): bool => in_array($request->input('account_type'), ['student', 'guardian'], true)),
                 'nullable',
                 'string',
                 'max:255',
             ],
             'last_name' => ['required', 'string', 'max:255'],
+            'honorific' => [
+                Rule::requiredIf(fn (): bool => $request->input('account_type') === 'teacher'),
+                'nullable',
+                'string',
+                'max:50',
+            ],
         ]);
 
         $type = $common['account_type'];
@@ -289,7 +310,8 @@ class UserController extends Controller
             'section_ids.*' => ['integer', 'exists:sections,id'],
         ]);
 
-        $name = collect([$common['first_name'], $common['middle_name'] ?? null, $common['last_name']])
+        $honorific = $type === 'teacher' ? ($common['honorific'] ?? 'Teacher') : null;
+        $name = collect([$honorific, $common['first_name'], $common['middle_name'] ?? null, $common['last_name']])
             ->filter()
             ->implode(' ');
 
@@ -397,12 +419,14 @@ class UserController extends Controller
     {
         $guardian = $user->guardian ?? new Guardian(['user_id' => $user->id]);
 
-        $nameParts = preg_split('/\s+/', trim($user->name)) ?: [];
-        $firstName = $nameParts[0] ?? $user->name;
-        $lastName = count($nameParts) > 1 ? implode(' ', array_slice($nameParts, 1)) : $user->name;
+        $nameParts = preg_split('/\s+/', trim($user->name), -1, PREG_SPLIT_NO_EMPTY) ?: [];
+        $firstName = array_shift($nameParts) ?? $user->name;
+        $lastName = (string) (array_pop($nameParts) ?? '');
+        $middleName = $nameParts ? implode(' ', $nameParts) : null;
 
         $guardian->fill([
             'first_name' => $guardian->first_name ?: $firstName,
+            'middle_name' => $guardian->middle_name ?: $middleName,
             'last_name' => $guardian->last_name ?: $lastName,
             'email' => $user->email,
             'phone_number' => $validated['phone_number'] ?? $guardian->phone_number,

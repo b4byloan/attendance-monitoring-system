@@ -56,7 +56,7 @@
                         'Attendance' => [
                             'icon' => 'scan-line',
                             'items' => [
-                                ['label' => 'QR Scanner', 'route' => 'scanner.index', 'icon' => 'qr-code'],
+                                ['label' => 'Gate Attendance', 'route' => 'scanner.index', 'icon' => 'qr-code'],
                                 ['label' => 'Class Attendance', 'route' => 'teacher-scanner.index', 'icon' => 'camera'],
                                 ['label' => 'Reports', 'route' => 'admin.reports.index', 'icon' => 'bar-chart'],
                             ],
@@ -67,10 +67,10 @@
                                 ['label' => 'Announcements', 'route' => 'announcements.index', 'icon' => 'megaphone'],
                             ],
                         ],
-                        'System' => [
+                        'Settings' => [
                             'icon' => 'settings',
                             'items' => [
-                                ['label' => 'Settings', 'route' => 'admin.settings.edit', 'icon' => 'settings'],
+                                ['label' => 'System Settings', 'route' => 'admin.settings.edit', 'icon' => 'settings'],
                                 ['label' => 'Audit Logs', 'route' => 'admin.audit-logs.index', 'icon' => 'scroll-text'],
                                 ['label' => 'Backups', 'route' => 'admin.backups.index', 'icon' => 'archive'],
                             ],
@@ -92,7 +92,7 @@
                         'Attendance' => [
                             'icon' => 'scan-line',
                             'items' => [
-                                ['label' => 'QR Scanner', 'route' => 'teacher-scanner.index', 'icon' => 'camera'],
+                                ['label' => 'Class Attendance', 'route' => 'teacher-scanner.index', 'icon' => 'camera'],
                             ],
                         ],
                         'Announcements' => [
@@ -112,7 +112,7 @@
                         'Attendance' => [
                             'icon' => 'scan-line',
                             'items' => [
-                                ['label' => 'QR Scanner', 'route' => 'scanner.index', 'icon' => 'qr-code'],
+                                ['label' => 'Gate Attendance', 'route' => 'scanner.index', 'icon' => 'qr-code'],
                             ],
                         ],
                     ],

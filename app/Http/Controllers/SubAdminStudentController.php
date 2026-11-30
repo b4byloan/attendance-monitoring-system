@@ -7,6 +7,7 @@ use App\Http\Controllers\Concerns\LoadsNotificationBell;
 use App\Http\Controllers\Concerns\LoadsSectionOverview;
 use App\Models\AttendanceRecord;
 use App\Models\Section;
+use App\Models\Setting;
 use App\Models\Student;
 use App\Models\Subject;
 use App\Models\SubjectAttendanceRecord;
@@ -60,6 +61,7 @@ class SubAdminStudentController extends Controller
 
         $students = $section->students()
             ->with('section')
+            ->withCount(['attendanceRecords as late_count' => fn ($q) => $q->where('is_late', true)])
             ->when($search !== '', fn (Builder $query) => $this->applySearch($query, $search))
             ->orderBy('last_name')
             ->paginate(10)
@@ -67,6 +69,7 @@ class SubAdminStudentController extends Controller
 
         return view('sub-admin.students.index', [
             'students' => $students,
+            'lateThreshold' => Setting::current()->lateFlagThreshold(),
             'todayStatuses' => $this->todayStatuses($students->getCollection()->pluck('id')),
             'search' => $search,
             'sections' => $this->assignedSections($request->user()),
@@ -106,6 +109,8 @@ class SubAdminStudentController extends Controller
 
         return view('sub-admin.students.show', [
             'student' => $student,
+            'lateThreshold' => Setting::current()->lateFlagThreshold(),
+            'lateCount' => $student->late_count,
             'todayStatus' => $this->todayStatuses(collect([$student->id]))->get($student->id, 'not_yet'),
             'todayCheckIn' => $todayRecords->firstWhere('type', 'check_in'),
             'todayCheckOut' => $todayRecords->firstWhere('type', 'check_out'),

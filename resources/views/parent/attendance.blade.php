@@ -8,6 +8,10 @@
         <x-ui.back-button :href="route('parent.students.dashboard', $student)" label="Back to dashboard" />
     </div>
 
+    <div class="mb-4">
+        <x-ui.late-summary :student="$student" :count="$lateCount ?? null" :threshold="$lateThreshold ?? 3" />
+    </div>
+
     @if ($students->count() > 1)
         <div class="mb-6 flex gap-2 overflow-x-auto pb-1">
             @foreach ($students as $s)
@@ -85,6 +89,7 @@
                     <th class="px-4 py-3 text-left">Date</th>
                     <th class="px-4 py-3 text-left">Type</th>
                     <th class="px-4 py-3 text-left">Time</th>
+                    <th class="px-4 py-3 text-left">Timing</th>
                 </tr>
             </thead>
             <tbody class="divide-y">
@@ -96,9 +101,10 @@
                             <x-ui.badge color="{{ $record->type === 'check_in' ? 'green' : 'blue' }}">{{ $record->type === 'check_in' ? 'Check-In' : 'Check-Out' }}</x-ui.badge>
                         </td>
                         <td class="px-4 py-3">{{ $record->scanned_at->format('h:i A') }}</td>
+                        <td class="px-4 py-3"><x-ui.attendance-timing :record="$record" /></td>
                     </tr>
                 @empty
-                    <tr><td colspan="4"><x-ui.empty-state message="No records for this period." /></td></tr>
+                    <tr><td colspan="5"><x-ui.empty-state message="No records for this period." /></td></tr>
                 @endforelse
             </tbody>
         </x-ui.table>

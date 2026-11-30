@@ -19,15 +19,15 @@ function studentNameFixture(): array
     return [$admin, $section];
 }
 
-it('uppercases names and requires a full middle name on the admin student form', function () {
+it('uppercases names and requires a middle name or initial on the admin student form', function () {
     [$admin] = studentNameFixture();
 
     $response = $this->actingAs($admin)->get(route('admin.students.index'));
 
     $response->assertOk()
-        ->assertSee('Full Middle Name')
-        ->assertSee('Enter the complete middle name', false)
-        ->assertSee('placeholder="Full middle name (e.g. Dela Cruz)"', false);
+        ->assertSee('Middle Name or Initial')
+        ->assertSee('A single initial is accepted.', false)
+        ->assertSee('placeholder="Middle name or initial (e.g. Dela Cruz or D)"', false);
 
     $html = $response->getContent();
 
@@ -53,7 +53,7 @@ it('rejects an admin-created student without a middle name', function () {
         ->post(route('admin.students.store'), [
             'lrn' => '123456789701',
             'first_name' => 'Has',
-            'middle_name' => 'Full Middle',
+            'middle_name' => 'D',
             'last_name' => 'Name',
             'section_id' => $section->id,
         ])
@@ -61,19 +61,19 @@ it('rejects an admin-created student without a middle name', function () {
 
     $this->assertDatabaseHas('students', [
         'lrn' => '123456789701',
-        'middle_name' => 'Full Middle',
+        'middle_name' => 'D',
     ]);
 });
 
-it('asks for a full middle name and uppercases names on the registration page', function () {
+it('asks for a middle name or initial and uppercases names on the registration page', function () {
     studentNameFixture();
 
     $response = $this->get(route('register'));
 
     $response->assertOk()
-        ->assertSee('Full middle name')
-        ->assertSee('Enter your complete middle name', false)
-        ->assertSee('placeholder="Full middle name (e.g. Dela Cruz)"', false);
+        ->assertSee('Middle name or initial')
+        ->assertSee('A single initial is accepted.', false)
+        ->assertSee('placeholder="Middle name or initial (e.g. Dela Cruz or D)"', false);
 
     $html = $response->getContent();
 
@@ -142,6 +142,36 @@ it('matches a registration even when the letter case and spacing differ', functi
     expect(User::where('email', 'case.tolerant@example.com')->exists())->toBeTrue();
 });
 
+it('accepts a middle initial when it matches the stored full middle name during registration', function () {
+    Notification::fake();
+
+    [, $section] = studentNameFixture();
+
+    Student::create([
+        'lrn' => '123456789706',
+        'first_name' => 'JUAN',
+        'middle_name' => 'DELA CRUZ',
+        'last_name' => 'SANTOS',
+        'section_id' => $section->id,
+        'qr_code' => 'qr-middle-initial-registration',
+        'status' => 'active',
+    ]);
+
+    $this->post('/register/student', [
+        'lrn' => '123456789706',
+        'first_name' => 'Juan',
+        'middle_name' => 'D.',
+        'last_name' => 'Santos',
+        'grade_level' => 'Grade 10',
+        'section_id' => $section->id,
+        'email' => 'middle.initial@example.com',
+        'password' => 'Password123!',
+        'password_confirmation' => 'Password123!',
+    ])->assertRedirect(route('otp.show'));
+
+    expect(User::where('email', 'middle.initial@example.com')->exists())->toBeTrue();
+});
+
 it('compares grade levels by their number when matching records', function () {
     [, $section] = studentNameFixture();
 
@@ -167,7 +197,7 @@ it('compares grade levels by their number when matching records', function () {
     expect($matched?->id)->toBe($student->id);
 });
 
-it('requires a middle name for student accounts in the unified add-user form', function () {
+it('requires a middle name or initial for student accounts in the unified add-user form', function () {
     [$admin, $section] = studentNameFixture();
 
     $response = $this->actingAs($admin)->get(route('admin.users.index', ['tab' => 'students']));
@@ -178,7 +208,7 @@ it('requires a middle name for student accounts in the unified add-user form', f
 
     $html = $response->getContent();
 
-    expect(preg_match('/name="middle_name"[^>]*data-required-for="student"/', $html))->toBe(1);
+    expect(preg_match('/name="middle_name"[^>]*data-required-for="student guardian"/', $html))->toBe(1);
 
     $this->actingAs($admin)
         ->post(route('admin.users.store-account'), [
@@ -189,4 +219,20 @@ it('requires a middle name for student accounts in the unified add-user form', f
             'section_id' => $section->id,
         ])
         ->assertSessionHasErrors('middle_name');
+
+    $this->actingAs($admin)
+        ->post(route('admin.users.store-account'), [
+            'account_type' => 'student',
+            'first_name' => 'Has',
+            'middle_name' => 'H',
+            'last_name' => 'Initial',
+            'lrn' => '123456789704',
+            'section_id' => $section->id,
+        ])
+        ->assertRedirect(route('admin.users.index', ['tab' => 'students']));
+
+    $this->assertDatabaseHas('students', [
+        'lrn' => '123456789704',
+        'middle_name' => 'H',
+    ]);
 });

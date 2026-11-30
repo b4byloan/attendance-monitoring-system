@@ -1,5 +1,6 @@
 <?php
 
+use App\Models\Guardian;
 use App\Models\Section;
 use App\Models\Student;
 use App\Models\User;
@@ -74,6 +75,67 @@ it('updates only the signed-in users own account', function () {
     expect($user->fresh()->name)->toBe('New Name')
         ->and($otherUser->fresh()->name)->toBe('Other User')
         ->and($otherUser->fresh()->email)->not->toBe($user->email);
+});
+
+it('updates the linked guardian record when a guardian changes their account name', function () {
+    $user = User::factory()->create(['role' => 'parent', 'name' => 'Old Guardian']);
+    $guardian = Guardian::create([
+        'first_name' => 'Old',
+        'last_name' => 'Guardian',
+        'phone_number' => '09171234567',
+        'email' => $user->email,
+        'status' => 'active',
+        'user_id' => $user->id,
+    ]);
+
+    $this->actingAs($user)
+        ->put(route('account-settings.update'), ['name' => 'Updated Guardian Name'])
+        ->assertSessionHasNoErrors();
+
+    expect($user->fresh()->name)->toBe('Updated Guardian Name')
+        ->and($guardian->fresh()->first_name)->toBe('Updated')
+        ->and($guardian->fresh()->middle_name)->toBe('Guardian')
+        ->and($guardian->fresh()->last_name)->toBe('Name');
+
+    $admin = User::factory()->create(['role' => 'admin', 'is_active' => true]);
+    $this->actingAs($admin)
+        ->get(route('admin.users.index', ['tab' => 'guardians']))
+        ->assertOk()
+        ->assertSee('Updated Guardian Name');
+});
+
+it('updates the linked student record when a student changes their account name', function () {
+    $user = User::factory()->create(['role' => 'student', 'name' => 'Old Student Name']);
+    $section = Section::create([
+        'name' => 'Grade 7 - Rizal',
+        'grade_level' => 'Grade 7',
+        'school_year' => '2026-2027',
+    ]);
+    $student = Student::create([
+        'lrn' => '123456789098',
+        'first_name' => 'Old',
+        'middle_name' => 'Student',
+        'last_name' => 'Name',
+        'section_id' => $section->id,
+        'qr_code' => 'qr-account-settings-name',
+        'status' => 'active',
+        'user_id' => $user->id,
+    ]);
+
+    $this->actingAs($user)
+        ->put(route('account-settings.update'), ['name' => 'Updated Student Full Name'])
+        ->assertSessionHasNoErrors();
+
+    expect($user->fresh()->name)->toBe('Updated Student Full Name')
+        ->and($student->fresh()->first_name)->toBe('Updated')
+        ->and($student->fresh()->middle_name)->toBe('Student Full')
+        ->and($student->fresh()->last_name)->toBe('Name');
+
+    $admin = User::factory()->create(['role' => 'admin', 'is_active' => true]);
+    $this->actingAs($admin)
+        ->get(route('admin.users.index', ['tab' => 'students']))
+        ->assertOk()
+        ->assertSee('Updated Student Full Name');
 });
 
 it('does not let non-admin accounts change their email address', function () {

@@ -64,7 +64,7 @@
         </form>
     </x-ui.card>
 
-    <div class="grid grid-cols-2 lg:grid-cols-4 gap-4 mb-6">
+    <div class="grid grid-cols-2 lg:grid-cols-5 gap-4 mb-6">
         <x-ui.card>
             <p class="text-xs text-gray-500 uppercase tracking-wide">Total Students (matching filters)</p>
             <p class="text-3xl font-bold text-gray-900 mt-1">{{ $totalStudents }}</p>
@@ -76,6 +76,11 @@
         <x-ui.card>
             <p class="text-xs text-gray-500 uppercase tracking-wide">Check-Ins</p>
             <p class="text-3xl font-bold text-gray-900 mt-1">{{ $checkIns }}</p>
+        </x-ui.card>
+        <x-ui.card>
+            <p class="text-xs text-gray-500 uppercase tracking-wide">Late Check-Ins</p>
+            <p class="text-3xl font-bold text-amber-600 mt-1">{{ $lateCheckIns }}</p>
+            <p class="mt-1 text-xs text-gray-500">Threshold: {{ $lateThreshold }} late check-ins</p>
         </x-ui.card>
         <x-ui.card>
             <p class="text-xs text-gray-500 uppercase tracking-wide">Check-Outs</p>
@@ -90,8 +95,10 @@
         </x-ui.notice>
     @endif
 
-    <x-ui.notice type="warning">
-        "Absent" and "Late" columns aren't shown — both need a school calendar/schedule that doesn't exist in the system yet.
+    <x-ui.notice type="info">
+        Check-ins are marked <strong>Late</strong> when they happen after the configured check-in cutoff (plus the
+        optional grace). Check-outs before the check-out start are flagged <strong>Early out</strong> and after the
+        check-out cutoff as <strong>After cutoff</strong> — both are still recorded.
     </x-ui.notice>
 
     <x-ui.card>
@@ -105,6 +112,7 @@
                     <x-ui.sortable-th column="grade_level" label="Grade Level" />
                     <x-ui.sortable-th column="type" label="Type" />
                     <x-ui.sortable-th column="time" label="Time" />
+                    <th class="px-4 py-3 text-left">Timing</th>
                 </tr>
             </thead>
             <tbody class="divide-y">
@@ -121,9 +129,10 @@
                             </x-ui.badge>
                         </td>
                         <td class="px-4 py-3 whitespace-nowrap">{{ $record->scanned_at->format('h:i A') }}</td>
+                        <td class="px-4 py-3"><x-ui.attendance-timing :record="$record" /></td>
                     </tr>
                 @empty
-                    <tr><td colspan="7"><x-ui.empty-state message="No records match these filters." /></td></tr>
+                    <tr><td colspan="8"><x-ui.empty-state message="No records match these filters." /></td></tr>
                 @endforelse
             </tbody>
         </x-ui.table>

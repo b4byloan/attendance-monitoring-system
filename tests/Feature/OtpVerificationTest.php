@@ -189,6 +189,7 @@ it('creates admin accounts unverified and emails an otp', function () {
     $this->actingAs($admin)
         ->post(route('admin.users.store-account'), [
             'account_type' => 'teacher',
+            'honorific' => 'Teacher',
             'first_name' => 'Otp',
             'last_name' => 'Teacher',
             'email' => 'otp.teacher@example.com',

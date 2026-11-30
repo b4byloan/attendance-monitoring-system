@@ -6,9 +6,9 @@
         <x-ui.card class="mb-6">
             <div class="flex flex-wrap items-start justify-between gap-3">
                 <div class="flex items-center gap-4">
-                    <x-ui.avatar :name="$guardian->first_name.' '.$guardian->last_name" size="lg" />
+                    <x-ui.avatar :name="$guardian->full_name" size="lg" />
                     <div>
-                        <h2 class="text-xl font-bold text-gray-900">{{ $guardian->first_name }} {{ $guardian->last_name }}</h2>
+                        <h2 class="text-xl font-bold text-gray-900">{{ $guardian->full_name }}</h2>
                         <p class="text-sm text-gray-500">{{ $guardian->relationship_to_student ?? 'Guardian' }}</p>
                     </div>
                 </div>
@@ -112,7 +112,7 @@
                 <x-ui.icon name="x" class="h-4 w-4" />
             </button>
 
-            <h3 class="mb-2 pl-8 text-lg font-semibold text-gray-900">Link this student to {{ $guardian->first_name }} {{ $guardian->last_name }}?</h3>
+            <h3 class="mb-2 pl-8 text-lg font-semibold text-gray-900">Link this student to {{ $guardian->full_name }}?</h3>
             <p class="mb-4 text-sm text-gray-600">
                 You are about to link the student with LRN <strong data-link-student-lrn class="font-mono">—</strong> to this guardian.
             </p>
@@ -148,7 +148,7 @@
 
     <x-ui.confirm-modal
         id="delete-guardian-modal"
-        title="Delete {{ $guardian->first_name }} {{ $guardian->last_name }}?"
+        title="Delete {{ $guardian->full_name }}?"
         form-action="{{ route('admin.guardians.destroy', $guardian) }}"
         form-method="DELETE"
         confirm-label="Yes, delete"

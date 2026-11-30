@@ -52,22 +52,24 @@ class RegistrationController extends Controller
         ]);
 
         $validated = $request->validate([
-            'name' => ['required', 'string', 'max:255'],
+            'first_name' => ['required', 'string', 'max:255'],
+            'middle_name' => ['required', 'string', 'max:255'],
+            'last_name' => ['required', 'string', 'max:255'],
             'email' => ['required', 'string', 'email', 'max:255', $this->availableEmailRule()],
             'phone_number' => ['required', 'digits:11', 'regex:/^09\d{9}$/'],
             'relationship_to_student' => ['required', 'string', Rule::in(Guardian::RELATIONSHIPS)],
             'password' => ['required', 'string', 'confirmed', Password::defaults()],
         ]);
 
-        $nameParts = preg_split('/\s+/', trim($validated['name']), 2) ?: [$validated['name']];
-        $firstName = $nameParts[0];
-        $lastName = $nameParts[1] ?? $firstName;
+        $name = collect([$validated['first_name'], $validated['middle_name'], $validated['last_name']])
+            ->map(fn (string $part): string => trim($part))
+            ->implode(' ');
 
-        $user = DB::transaction(function () use ($validated, $firstName, $lastName) {
+        $user = DB::transaction(function () use ($validated, $name) {
             $this->purgeReclaimableRegistrations($validated['email']);
 
             $user = User::create([
-                'name' => $validated['name'],
+                'name' => $name,
                 'email' => $validated['email'],
                 'password' => $validated['password'],
                 'role' => 'parent',
@@ -75,8 +77,9 @@ class RegistrationController extends Controller
             ]);
 
             $guardian = Guardian::create([
-                'first_name' => $firstName,
-                'last_name' => $lastName,
+                'first_name' => $validated['first_name'],
+                'middle_name' => $validated['middle_name'],
+                'last_name' => $validated['last_name'],
                 'phone_number' => $validated['phone_number'],
                 'email' => $validated['email'],
                 'relationship_to_student' => $validated['relationship_to_student'],

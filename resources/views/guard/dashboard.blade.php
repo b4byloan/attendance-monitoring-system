@@ -19,10 +19,14 @@
         </span>
     </a>
 
-    <div class="grid grid-cols-2 gap-4 mb-6">
+    <div class="grid grid-cols-3 gap-4 mb-6">
         <x-ui.card class="text-center">
             <p class="text-xs text-gray-500 uppercase tracking-wide">Check-Ins Today</p>
             <p class="text-4xl font-bold text-green-700 mt-1">{{ $checkInsToday }}</p>
+        </x-ui.card>
+        <x-ui.card class="text-center">
+            <p class="text-xs text-gray-500 uppercase tracking-wide">Late Today</p>
+            <p class="text-4xl font-bold text-amber-600 mt-1">{{ $lateToday }}</p>
         </x-ui.card>
         <x-ui.card class="text-center">
             <p class="text-xs text-gray-500 uppercase tracking-wide">Check-Outs Today</p>
@@ -45,6 +49,7 @@
                     <th class="px-4 py-3 text-left">Section</th>
                     <th class="px-4 py-3 text-left">Type</th>
                     <th class="px-4 py-3 text-left">Time</th>
+                    <th class="px-4 py-3 text-left">Timing</th>
                 </tr>
             </thead>
             <tbody class="divide-y">
@@ -59,9 +64,10 @@
                             </x-ui.badge>
                         </td>
                         <td class="px-4 py-3">{{ $scan->scanned_at->format('h:i A') }}</td>
+                        <td class="px-4 py-3"><x-ui.attendance-timing :record="$scan" /></td>
                     </tr>
                 @empty
-                    <tr><td colspan="5"><x-ui.empty-state message="No scans recorded yet today." /></td></tr>
+                    <tr><td colspan="6"><x-ui.empty-state message="No scans recorded yet today." /></td></tr>
                 @endforelse
             </tbody>
         </x-ui.table>

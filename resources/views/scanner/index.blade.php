@@ -428,12 +428,19 @@
             const isCheckIn = data.attendance === 'check_in';
             const bg = isCheckIn ? 'bg-green-600' : 'bg-blue-600';
             const label = isCheckIn ? 'Checked In' : 'Checked Out';
+            const timing = data.timing
+                ? '<p class="mt-2 inline-block rounded-full bg-white/20 px-3 py-1 text-sm font-bold">' + data.timing + '</p>'
+                : '';
+            const lateCountLine = (typeof data.late_count !== 'undefined' && data.late_count !== null)
+                ? '<p class="text-sm opacity-90 mt-1">Late check-ins so far: ' + data.late_count + '</p>'
+                : '';
+            const lateFlagged = data.late_flagged ? '<p class="mt-2 font-bold">Late threshold reached</p>' : '';
 
             el.innerHTML = '<div class="' + bg + ' text-white rounded-xl p-6 text-center">' + photoOrInitial(s) +
                 '<p class="text-2xl font-bold">' + s.full_name + '</p>' + lrnLine +
                 '<p class="text-sm opacity-90">' + (s.section ?? '') + '</p>' +
                 '<p class="mt-3 text-3xl font-extrabold">✓ ' + label + '</p>' +
-                (data.time ? '<p class="text-lg mt-1">' + data.time + '</p>' : '') + offlineTag + '</div>';
+                (data.time ? '<p class="text-lg mt-1">' + data.time + '</p>' : '') + timing + lateCountLine + lateFlagged + offlineTag + '</div>';
         }
     </script>
 

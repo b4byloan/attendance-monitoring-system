@@ -104,6 +104,7 @@ it('splits school year values into consecutive years for section and school sett
         'timezone' => 'Asia/Manila',
         'qr_format' => 'png',
         'qr_default_size' => 400,
+        'late_flag_threshold' => 3,
         'sms_provider' => 'semaphore',
     ];
 

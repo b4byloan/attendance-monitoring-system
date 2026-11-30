@@ -16,6 +16,7 @@ function settingsUploadPayload(): array
         'timezone' => 'Asia/Manila',
         'qr_format' => 'png',
         'qr_default_size' => 400,
+        'late_flag_threshold' => 3,
         'sms_provider' => 'semaphore',
         '_method' => 'PUT',
     ];
@@ -92,16 +93,17 @@ it('replaces the previous logo file when a new one is uploaded', function () {
     Storage::disk('public')->assertExists($second);
 });
 
-it('reports a dropped upload instead of saving the settings silently', function () {
+it('saves settings without a new logo and keeps the existing one', function () {
     Storage::fake('public');
 
     $admin = settingsAdmin();
     $settingsUrl = route('admin.settings.edit');
     $setting = Setting::current();
-    $setting->update(['school_name' => 'Original Name', 'school_logo_path' => null]);
+    $setting->update(['school_name' => 'Original Name', 'school_logo_path' => 'logos/existing.png']);
+    Storage::disk('public')->put('logos/existing.png', 'image-bytes');
 
-    // A multipart body whose file bag is empty represents PHP discarding the
-    // upload (for example an unwritable upload_tmp_dir) before Laravel ran.
+    // The browser sends a multipart body with no file entry when nothing was
+    // chosen; that must not be reported as a failed upload.
     $this->actingAs($admin)
         ->from($settingsUrl)
         ->followingRedirects()
@@ -110,12 +112,14 @@ it('reports a dropped upload instead of saving the settings silently', function 
             'CONTENT_LENGTH' => 2048,
         ], '------monitoring--')
         ->assertOk()
-        ->assertSee('The server did not receive the logo file', false)
-        ->assertSee('data-validation-errors', false);
+        ->assertSee('Settings updated.')
+        ->assertDontSee('The server did not receive the logo file', false)
+        ->assertDontSee('data-validation-errors', false);
 
-    expect($setting->fresh()->school_name)->toBe('Original Name')
-        ->and($setting->fresh()->school_logo_path)->toBeNull()
-        ->and(Storage::disk('public')->allFiles('logos'))->toBe([]);
+    expect($setting->fresh()->school_name)->toBe('Egan National Highschool')
+        ->and($setting->fresh()->school_logo_path)->toBe('logos/existing.png');
+
+    Storage::disk('public')->assertExists('logos/existing.png');
 });
 
 it('keeps upload validation errors visible on the settings page', function () {

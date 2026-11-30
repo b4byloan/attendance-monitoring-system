@@ -131,6 +131,11 @@
                             </td>
                             <td class="px-4 py-4 whitespace-nowrap">
                                 <x-ui.badge color="{{ $student->status === 'active' ? 'green' : 'gray' }}">{{ ucfirst($student->status) }}</x-ui.badge>
+                                    @if ($student->isLateFlaggedAgainst($lateThreshold ?? 3))
+                                        <span class="ml-1 inline-flex items-center gap-1 rounded-full bg-amber-100 px-2 py-0.5 text-[11px] font-semibold text-amber-800" title="{{ $student->late_count }} late check-ins (threshold {{ $lateThreshold ?? 3 }})" data-late-flag="1">
+                                            <x-ui.icon name="flag" class="h-3 w-3" /> Late
+                                        </span>
+                                    @endif
                             </td>
                             <td class="px-4 py-4 text-sm">
                                 <div class="flex flex-wrap items-center gap-x-3 gap-y-1">
@@ -221,8 +226,8 @@
                             <td class="px-4 py-4 text-sm font-medium text-gray-500">{{ $guardians->firstItem() + $loop->index }}</td>
                             <td class="px-4 py-4">
                                 <span class="flex items-center gap-3">
-                                    <x-ui.avatar :name="$guardian->first_name.' '.$guardian->last_name" size="xs" />
-                                    <span class="min-w-0 break-words font-semibold text-gray-900">{{ $guardian->first_name }} {{ $guardian->last_name }}</span>
+                                    <x-ui.avatar :name="$guardian->full_name" size="xs" />
+                                    <span class="min-w-0 break-words font-semibold text-gray-900">{{ $guardian->full_name }}</span>
                                 </span>
                             </td>
                             <td class="px-4 py-4 text-sm text-gray-500">
@@ -245,6 +250,9 @@
                             <td class="px-4 py-4 text-sm">
                                 <div class="flex flex-wrap items-center gap-x-3 gap-y-1">
                                     <a href="{{ route('admin.guardians.show', $guardian) }}" class="whitespace-nowrap font-medium text-emerald-600 hover:underline">View/Edit</a>
+                                    @if ($guardian->user && $guardian->user->email)
+                                        <button type="button" onclick="document.getElementById('guardian-reset-password-modal-{{ $guardian->id }}').showModal()" class="whitespace-nowrap font-medium text-emerald-600 hover:underline">Reset password</button>
+                                    @endif
                                     <button type="button" onclick="document.getElementById('guardian-delete-modal-{{ $guardian->id }}').showModal()" class="whitespace-nowrap font-medium text-red-600 hover:underline">Delete</button>
                                 </div>
                             </td>
@@ -262,9 +270,20 @@
         </x-ui.card>
 
         @foreach ($guardians as $guardian)
+            @if ($guardian->user && $guardian->user->email)
+                <x-ui.confirm-modal
+                    id="guardian-reset-password-modal-{{ $guardian->id }}"
+                    title="Send a password reset email to {{ $guardian->full_name }}?"
+                    form-action="{{ route('admin.guardians.reset-password', $guardian) }}"
+                    form-method="PATCH"
+                    confirm-label="Yes, send reset email"
+                    warning="The current password stays active until the guardian opens the email and sets a new one.">
+                    A password reset link will be sent to <strong>{{ $guardian->user->email }}</strong>.
+                </x-ui.confirm-modal>
+            @endif
             <x-ui.confirm-modal
                 id="guardian-delete-modal-{{ $guardian->id }}"
-                title="Delete {{ $guardian->first_name }} {{ $guardian->last_name }}?"
+                title="Delete {{ $guardian->full_name }}?"
                 form-action="{{ route('admin.guardians.destroy', $guardian) }}"
                 form-method="DELETE"
                 confirm-label="Yes, delete"

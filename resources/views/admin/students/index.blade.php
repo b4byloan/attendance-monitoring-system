@@ -57,6 +57,11 @@
                             <x-ui.badge color="{{ $student->status === 'active' ? 'green' : 'gray' }}">
                                 {{ ucfirst($student->status) }}
                             </x-ui.badge>
+                                    @if ($student->isLateFlaggedAgainst($lateThreshold ?? 3))
+                                        <span class="ml-1 inline-flex items-center gap-1 rounded-full bg-amber-100 px-2 py-0.5 text-[11px] font-semibold text-amber-800" title="{{ $student->late_count }} late check-ins (threshold {{ $lateThreshold ?? 3 }})" data-late-flag="1">
+                                            <x-ui.icon name="flag" class="h-3 w-3" /> Late
+                                        </span>
+                                    @endif
                         </td>
                         <td class="px-4 py-3 text-sm">
                             <div class="flex flex-wrap items-center gap-x-3 gap-y-1">

@@ -10,17 +10,17 @@ class GuardianObserver
 {
     public function created(Guardian $guardian): void
     {
-        $this->log('guardian_created', "Created guardian {$guardian->first_name} {$guardian->last_name}.", $guardian);
+        $this->log('guardian_created', "Created guardian {$guardian->full_name}.", $guardian);
     }
 
     public function updated(Guardian $guardian): void
     {
-        $this->log('guardian_updated', "Updated guardian {$guardian->first_name} {$guardian->last_name}.", $guardian);
+        $this->log('guardian_updated', "Updated guardian {$guardian->full_name}.", $guardian);
     }
 
     public function deleted(Guardian $guardian): void
     {
-        $this->log('guardian_deleted', "Deleted guardian {$guardian->first_name} {$guardian->last_name}.", $guardian);
+        $this->log('guardian_deleted', "Deleted guardian {$guardian->full_name}.", $guardian);
     }
 
     /**

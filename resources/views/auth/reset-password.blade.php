@@ -15,7 +15,7 @@
             <div class="relative hidden p-12 lg:block">
                 <a href="{{ route('home') }}" class="flex items-center gap-3 text-white">
                     @if ($schoolSettings->school_logo_path)
-                        <img src="{{ asset('storage/' . $schoolSettings->school_logo_path) }}" alt="" class="h-14 w-14 rounded-full bg-white object-contain p-1">
+                        <img src="{{ asset('storage/' . $schoolSettings->school_logo_path) }}" alt="" class="h-14 w-14 rounded-full bg-white object-cover p-1">
                     @else
                         <span class="flex h-14 w-14 items-center justify-center rounded-full bg-white/15 text-white ring-1 ring-white/30">
                             <x-ui.icon name="school" class="h-7 w-7" />
@@ -38,7 +38,7 @@
             <div class="w-full max-w-sm rounded-2xl bg-white/95 p-6 shadow-2xl ring-1 ring-white/60 backdrop-blur sm:p-8 lg:bg-transparent lg:p-0 lg:shadow-none lg:ring-0 lg:backdrop-blur-none">
                 <a href="{{ route('home') }}" class="mb-8 flex items-center gap-3 lg:hidden">
                     @if ($schoolSettings->school_logo_path)
-                        <img src="{{ asset('storage/' . $schoolSettings->school_logo_path) }}" alt="" class="h-12 w-12 rounded-full border border-slate-200 bg-white object-contain">
+                        <img src="{{ asset('storage/' . $schoolSettings->school_logo_path) }}" alt="" class="h-12 w-12 rounded-full border border-slate-200 bg-white object-cover">
                     @else
                         <span class="flex h-12 w-12 items-center justify-center rounded-full bg-emerald-700 text-white">
                             <x-ui.icon name="school" class="h-6 w-6" />

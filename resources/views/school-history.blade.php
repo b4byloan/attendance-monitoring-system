@@ -1,6 +1,8 @@
 <x-public-layout title="School History" :school-settings="$schoolSettings" active="history">
 
-    <section class="relative overflow-hidden bg-gradient-to-br from-emerald-950 via-emerald-900 to-teal-900 px-5 py-16 text-white sm:px-8 sm:py-20">
+    <section class="relative overflow-hidden bg-emerald-950 bg-cover bg-center px-5 py-16 text-white sm:px-8 sm:py-20"
+             style="background-image: url('{{ asset('images/auth/learning.jpg') }}');">
+        <div class="absolute inset-0 bg-gradient-to-r from-emerald-950/95 via-emerald-950/80 to-emerald-900/65" aria-hidden="true"></div>
         <div class="pointer-events-none absolute -right-20 -top-24 h-64 w-64 rounded-full bg-emerald-400/10 blur-3xl" aria-hidden="true"></div>
         <div class="relative mx-auto max-w-7xl">
             <p class="text-sm font-bold uppercase tracking-[0.2em] text-yellow-300">Our Story</p>

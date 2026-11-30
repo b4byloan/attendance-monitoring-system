@@ -17,6 +17,7 @@ it('allows 10 MB school logos and explains invalid logo uploads', function () {
         'timezone' => 'Asia/Manila',
         'qr_format' => 'png',
         'qr_default_size' => 400,
+        'late_flag_threshold' => 3,
         'sms_provider' => 'semaphore',
         '_method' => 'PUT',
     ];

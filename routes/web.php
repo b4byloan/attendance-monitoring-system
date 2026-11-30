@@ -88,6 +88,7 @@ Route::middleware('auth')->group(function () {
         Route::resource('guardians', GuardianController::class)->except(['index', 'edit']);
         Route::post('/guardians/{guardian}/students', [GuardianController::class, 'linkStudent'])->name('guardians.students.link');
         Route::delete('/guardians/{guardian}/students/{student}', [GuardianController::class, 'unlinkStudent'])->name('guardians.students.unlink');
+        Route::patch('/guardians/{guardian}/reset-password', [GuardianController::class, 'resetPassword'])->name('guardians.reset-password');
         Route::get('/settings', [SettingController::class, 'edit'])->name('settings.edit');
         Route::put('/settings', [SettingController::class, 'update'])->name('settings.update');
         Route::get('/audit-logs', [AuditLogController::class, 'index'])->name('audit-logs.index');

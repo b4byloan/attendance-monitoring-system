@@ -33,6 +33,7 @@ class Guardian extends Model
 
     protected $fillable = [
         'first_name',
+        'middle_name',
         'last_name',
         'phone_number',
         'email',
@@ -60,5 +61,12 @@ class Guardian extends Model
     public function smsNotifications()
     {
         return $this->hasMany(SmsNotification::class);
+    }
+
+    public function getFullNameAttribute(): string
+    {
+        return collect([$this->first_name, $this->middle_name, $this->last_name])
+            ->filter()
+            ->implode(' ');
     }
 }

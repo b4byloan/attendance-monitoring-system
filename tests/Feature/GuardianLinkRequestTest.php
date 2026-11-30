@@ -20,6 +20,7 @@ function linkRequestFixture(): array
     $student = Student::create([
         'lrn' => '123456789012',
         'first_name' => 'Juan',
+        'middle_name' => 'Dela',
         'last_name' => 'Cruz',
         'section_id' => $section->id,
         'qr_code' => 'qr-link-student',
@@ -87,6 +88,44 @@ it('rejects guardian link requests with a mismatched middle name', function () {
     $this->assertDatabaseCount('guardian_link_requests', 0);
 });
 
+it('accepts a guardian link request with a middle initial matching the stored full middle name', function () {
+    [$section, $student, $studentUser, $guardian, $guardianUser] = linkRequestFixture();
+    $student->update(['middle_name' => 'Dela Cruz']);
+
+    $this->actingAs($guardianUser)
+        ->post(route('parent.link-student.store'), [
+            'lrn' => $student->lrn,
+            'first_name' => 'Juan',
+            'middle_name' => 'D.',
+            'last_name' => 'Cruz',
+            'grade_level' => 'Grade 10',
+            'section_id' => $section->id,
+        ])
+        ->assertRedirect(route('parent.link-student.index'));
+
+    $this->assertDatabaseHas('guardian_link_requests', [
+        'guardian_id' => $guardian->id,
+        'student_id' => $student->id,
+        'status' => 'pending',
+    ]);
+});
+
+it('requires a middle name or initial in a guardian link request', function () {
+    [$section, $student, $studentUser, $guardian, $guardianUser] = linkRequestFixture();
+
+    $this->actingAs($guardianUser)
+        ->post(route('parent.link-student.store'), [
+            'lrn' => $student->lrn,
+            'first_name' => 'Juan',
+            'last_name' => 'Cruz',
+            'grade_level' => 'Grade 10',
+            'section_id' => $section->id,
+        ])
+        ->assertSessionHasErrors('middle_name');
+
+    $this->assertDatabaseCount('guardian_link_requests', 0);
+});
+
 it('rejects guardian link requests that do not match the student record', function () {
     [$section, $student, $studentUser, $guardian, $guardianUser] = linkRequestFixture();
 
@@ -94,6 +133,7 @@ it('rejects guardian link requests that do not match the student record', functi
         ->post(route('parent.link-student.store'), [
             'lrn' => $student->lrn,
             'first_name' => 'Pedro',
+            'middle_name' => 'Dela',
             'last_name' => 'Cruz',
             'grade_level' => 'Grade 10',
             'section_id' => $section->id,
@@ -112,6 +152,7 @@ it('requires the student to have a registered account before a link request can 
         ->post(route('parent.link-student.store'), [
             'lrn' => $student->lrn,
             'first_name' => 'Juan',
+            'middle_name' => 'Dela',
             'last_name' => 'Cruz',
             'grade_level' => 'Grade 10',
             'section_id' => $section->id,
@@ -181,9 +222,11 @@ it('shows the request form on the guardian side and the approval actions in the 
         ->get(route('parent.link-student.index'))
         ->assertOk()
         ->assertSee('Send Link Request')
+        ->assertSee('lg:grid-cols-2', false)
         ->assertSee('Confirm the student details')
         ->assertSee('Are you sure the information you entered is correct?')
-        ->assertSee('name="middle_name"', false)
+        ->assertSee('value="" required maxlength="255" autocomplete="additional-name"', false)
+        ->assertSee('data-uppercase', false)
         ->assertDontSee('name="suffix"', false)
         ->assertSee('Delete All')
         ->assertSee('permanently delete the linking request')

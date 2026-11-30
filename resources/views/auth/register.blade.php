@@ -15,7 +15,7 @@
             <div class="relative hidden p-12 lg:block">
                 <a href="{{ route('home') }}" class="flex items-center gap-3 text-white">
                     @if ($schoolSettings->school_logo_path)
-                        <img src="{{ asset('storage/' . $schoolSettings->school_logo_path) }}" alt="" class="h-14 w-14 rounded-full bg-white object-contain p-1">
+                        <img src="{{ asset('storage/' . $schoolSettings->school_logo_path) }}" alt="" class="h-14 w-14 rounded-full bg-white object-cover p-1">
                     @else
                         <span class="flex h-14 w-14 items-center justify-center rounded-full bg-white/15 text-white ring-1 ring-white/30">
                             <x-ui.icon name="school" class="h-7 w-7" />
@@ -39,7 +39,7 @@
             <div class="w-full max-w-md rounded-2xl bg-white/95 p-6 shadow-2xl ring-1 ring-white/60 backdrop-blur sm:p-8 lg:bg-transparent lg:p-0 lg:shadow-none lg:ring-0 lg:backdrop-blur-none">
                 <a href="{{ route('home') }}" class="mb-8 flex items-center gap-3 lg:hidden">
                     @if ($schoolSettings->school_logo_path)
-                        <img src="{{ asset('storage/' . $schoolSettings->school_logo_path) }}" alt="" class="h-12 w-12 rounded-full border border-slate-200 bg-white object-contain">
+                        <img src="{{ asset('storage/' . $schoolSettings->school_logo_path) }}" alt="" class="h-12 w-12 rounded-full border border-slate-200 bg-white object-cover">
                     @else
                         <span class="flex h-12 w-12 items-center justify-center rounded-full bg-emerald-700 text-white">
                             <x-ui.icon name="school" class="h-6 w-6" />
@@ -91,12 +91,33 @@
                     <form method="POST" action="{{ route('register') }}" class="space-y-4">
                         @csrf
                         <input type="hidden" name="registration_type" value="parent">
-                        <div>
-                            <label for="name" class="block text-sm font-semibold text-slate-700">Full name</label>
-                            <x-auth.field icon="user" name="name">
-                                <input id="name" type="text" name="name" value="{{ old('registration_type') === 'parent' ? old('name') : '' }}" required @if ($activeTab === 'parent') autofocus @endif autocomplete="name"
-                                       class="w-full border-0 bg-transparent px-4 py-3 text-slate-900 outline-none focus:ring-0">
-                            </x-auth.field>
+                        <div class="grid gap-4 sm:grid-cols-2">
+                            <div>
+                                <label for="parent_first_name" class="block text-sm font-semibold text-slate-700">First name</label>
+                                <x-auth.field icon="user" name="first_name">
+                                    <input id="parent_first_name" type="text" name="first_name" value="{{ old('registration_type') === 'parent' ? old('first_name') : '' }}" required @if ($activeTab === 'parent') autofocus @endif autocomplete="given-name"
+                                           data-uppercase autocapitalize="characters"
+                                           class="w-full border-0 bg-transparent px-4 py-3 text-slate-900 outline-none focus:ring-0">
+                                </x-auth.field>
+                            </div>
+                            <div>
+                                <label for="parent_middle_name" class="block text-sm font-semibold text-slate-700">Middle name or initial</label>
+                                <x-auth.field icon="user" name="middle_name">
+                                    <input id="parent_middle_name" type="text" name="middle_name" value="{{ old('registration_type') === 'parent' ? old('middle_name') : '' }}" required autocomplete="additional-name"
+                                           placeholder="Middle name or initial (e.g. M)"
+                                           data-uppercase autocapitalize="characters"
+                                           class="w-full border-0 bg-transparent px-4 py-3 text-slate-900 outline-none focus:ring-0">
+                                </x-auth.field>
+                                <p class="mt-1 text-xs text-slate-500">A single middle initial is accepted.</p>
+                            </div>
+                            <div class="sm:col-span-2">
+                                <label for="parent_last_name" class="block text-sm font-semibold text-slate-700">Last name</label>
+                                <x-auth.field icon="user" name="last_name">
+                                    <input id="parent_last_name" type="text" name="last_name" value="{{ old('registration_type') === 'parent' ? old('last_name') : '' }}" required autocomplete="family-name"
+                                           data-uppercase autocapitalize="characters"
+                                           class="w-full border-0 bg-transparent px-4 py-3 text-slate-900 outline-none focus:ring-0">
+                                </x-auth.field>
+                            </div>
                         </div>
                         <div>
                             <label for="email" class="block text-sm font-semibold text-slate-700">Email address</label>
@@ -183,14 +204,14 @@
                         </div>
                         <div class="grid gap-4 sm:grid-cols-2">
                             <div>
-                                <label for="middle_name" class="block text-sm font-semibold text-slate-700">Full middle name</label>
+                                <label for="middle_name" class="block text-sm font-semibold text-slate-700">Middle name or initial</label>
                                 <x-auth.field icon="user" name="middle_name">
                                     <input id="middle_name" type="text" name="middle_name" value="{{ old('registration_type') === 'student' ? old('middle_name') : '' }}" required autocomplete="additional-name"
-                                           placeholder="Full middle name (e.g. Dela Cruz)"
+                                           placeholder="Middle name or initial (e.g. Dela Cruz or D)"
                                            data-uppercase autocapitalize="characters"
                                            class="w-full border-0 bg-transparent px-4 py-3 text-slate-900 outline-none focus:ring-0">
                                 </x-auth.field>
-                                <p class="mt-1 text-xs text-slate-500">Enter your complete middle name — do not enter the middle initial only.</p>
+                                <p class="mt-1 text-xs text-slate-500">Enter your middle name or its initial. A single initial is accepted.</p>
                             </div>
                             <div>
                                 <label for="suffix" class="block text-sm font-semibold text-slate-700">Suffix <span class="mt-1 text-xs text-slate-500">(optional)</span></label>

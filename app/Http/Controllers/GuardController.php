@@ -14,14 +14,15 @@ class GuardController extends Controller
     {
         $query = AttendanceRecord::with('student.section')
             ->where('recorded_by', $request->user()->id)
-            ->where('attendance_date', now()->toDateString());
+            ->whereDate('attendance_date', now()->toDateString());
 
         $checkInsToday = (clone $query)->where('type', 'check_in')->count();
         $checkOutsToday = (clone $query)->where('type', 'check_out')->count();
+        $lateToday = (clone $query)->where('type', 'check_in')->where('is_late', true)->count();
 
         $todaysScans = $query->orderByDesc('scanned_at')->paginate(10);
 
-        return view('guard.dashboard', compact('todaysScans', 'checkInsToday', 'checkOutsToday'))
+        return view('guard.dashboard', compact('todaysScans', 'checkInsToday', 'checkOutsToday', 'lateToday'))
             ->with($this->notificationBellData());
     }
 }

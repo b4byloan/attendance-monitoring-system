@@ -54,6 +54,33 @@ class Student extends Model
         return $this->hasMany(AttendanceRecord::class);
     }
 
+    /**
+     * Late check-ins only, used for the late count and threshold flag.
+     */
+    public function lateCheckIns(): HasMany
+    {
+        return $this->hasMany(AttendanceRecord::class)
+            ->where('type', 'check_in')
+            ->where('is_late', true);
+    }
+
+    /**
+     * Total late check-ins. When the query uses withCount('attendanceRecords as
+     * late_count') the pre-computed value is reused to avoid N+1 queries.
+     */
+    public function getLateCountAttribute(): int
+    {
+        return (int) ($this->attributes['late_count'] ?? $this->lateCheckIns()->count());
+    }
+
+    /**
+     * Whether the student has reached the configured late threshold.
+     */
+    public function isLateFlaggedAgainst(int $threshold): bool
+    {
+        return $threshold > 0 && $this->late_count >= $threshold;
+    }
+
     public function subjectAttendanceRecords()
     {
         return $this->hasMany(SubjectAttendanceRecord::class);
@@ -86,7 +113,7 @@ class Student extends Model
     /**
      * Find an active student record that matches the details a student or
      * guardian entered. LRN, first/last name, section and the section's
-     * grade level must match; provided middle names and suffixes must match too.
+     * grade level must match; the middle name or its initial and suffix must match too.
      *
      * Every comparison is case-, spacing- and punctuation-tolerant so a
      * difference in capitalisation (records are stored in upper case, typed
@@ -117,6 +144,10 @@ class Student extends Model
 
             return mb_strtoupper($collapsed, 'UTF-8');
         };
+        $normalizeMiddleName = fn (?string $value): string => mb_strtoupper(
+            preg_replace('/[^\p{L}\p{N}]+/u', '', (string) $value) ?? '',
+            'UTF-8',
+        );
         $normalizeSuffix = fn (?string $value): string => mb_strtoupper(
             preg_replace('/[^a-z0-9]/i', '', (string) $value) ?? '',
             'UTF-8',
@@ -133,8 +164,12 @@ class Student extends Model
         $nameMatches = $normalize($student->first_name) === $normalize($firstName)
             && $normalize($student->last_name) === $normalize($lastName);
 
+        $studentMiddleName = $normalizeMiddleName($student->middle_name);
+        $providedMiddleName = $normalizeMiddleName($middleName);
         $middleMatches = $middleName === null
-            || $normalize((string) $student->middle_name) === $normalize($middleName);
+            || $studentMiddleName === $providedMiddleName
+            || (mb_strlen($providedMiddleName, 'UTF-8') === 1
+                && mb_substr($studentMiddleName, 0, 1, 'UTF-8') === $providedMiddleName);
 
         $suffixMatches = $suffix === null
             || $normalizeSuffix($student->suffix) === $normalizeSuffix($suffix);

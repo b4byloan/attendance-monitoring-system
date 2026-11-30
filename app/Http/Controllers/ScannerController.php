@@ -9,8 +9,10 @@ use App\Models\Setting;
 use App\Models\SmsNotification;
 use App\Models\Student;
 use App\Services\AttendanceNotifier;
+use App\Services\AttendanceRules;
 use Illuminate\Database\QueryException;
 use Illuminate\Http\Request;
+use Illuminate\Support\Carbon;
 
 class ScannerController extends Controller
 {
@@ -58,7 +60,11 @@ class ScannerController extends Controller
             ]);
         }
 
-        $today = now()->toDateString();
+        $rules = AttendanceRules::make();
+        $scannedAt = now();
+        // Use the school timezone (not the raw app timezone) for the date so a
+        // scan near midnight is filed on the school's calendar day.
+        $today = $rules->localize($scannedAt)->toDateString();
 
         $hasCheckIn = AttendanceRecord::where('student_id', $student->id)
             ->where('type', 'check_in')
@@ -80,6 +86,7 @@ class ScannerController extends Controller
         }
 
         $type = $hasCheckIn ? 'check_out' : 'check_in';
+        $timing = $rules->evaluate($type, $scannedAt);
 
         try {
             $record = AttendanceRecord::create([
@@ -87,8 +94,9 @@ class ScannerController extends Controller
                 'type' => $type,
                 'recorded_by' => $request->user()->id,
                 'source' => 'online',
-                'scanned_at' => now(),
+                'scanned_at' => $scannedAt,
                 'attendance_date' => $today,
+                ...$timing,
             ]);
         } catch (QueryException $e) {
             // Final safety net - the unique constraint on
@@ -117,6 +125,13 @@ class ScannerController extends Controller
             'active' => true,
             'attendance' => $type,
             'time' => $record->scanned_at->format('h:i A'),
+            'is_late' => $record->is_late,
+            'late_minutes' => $record->late_minutes,
+            'early_out' => $record->early_out,
+            'after_cutoff' => $record->after_cutoff,
+            'timing' => $record->timingLabel(),
+            'late_count' => $student->fresh()->late_count,
+            'late_flagged' => $student->fresh()->isLateFlaggedAgainst($rules->lateFlagThreshold()),
             'student' => $studentInfo,
         ]);
 
@@ -178,6 +193,9 @@ class ScannerController extends Controller
         }
 
         $type = $hasCheckIn ? 'check_out' : 'check_in';
+        $rules = AttendanceRules::make();
+        $scannedAt = Carbon::parse($validated['scanned_at']);
+        $timing = $rules->evaluate($type, $scannedAt);
 
         try {
             $record = AttendanceRecord::create([
@@ -185,8 +203,9 @@ class ScannerController extends Controller
                 'type' => $type,
                 'recorded_by' => $request->user()->id,
                 'source' => 'offline_sync',
-                'scanned_at' => $validated['scanned_at'],
+                'scanned_at' => $scannedAt,
                 'attendance_date' => $validated['attendance_date'],
+                ...$timing,
                 'synced_at' => now(),
             ]);
         } catch (QueryException $e) {

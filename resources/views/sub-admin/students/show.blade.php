@@ -29,6 +29,10 @@
                     <x-ui.badge color="{{ $student->status === 'active' ? 'green' : 'gray' }}">{{ ucfirst($student->status) }}</x-ui.badge>
                 </div>
             </div>
+
+            <div class="mt-4 border-t border-gray-100 pt-3">
+                <x-ui.late-summary :student="$student" :count="$lateCount ?? null" :threshold="$lateThreshold ?? 3" />
+            </div>
         </x-ui.card>
 
         <div class="mb-6 overflow-x-auto border-b border-gray-200">
@@ -130,6 +134,7 @@
                             <th scope="col">Date</th>
                             <th scope="col">Type</th>
                             <th scope="col">Time</th>
+                            <th scope="col">Timing</th>
                         </tr>
                     </thead>
                     <tbody>
@@ -139,10 +144,11 @@
                                 <td class="whitespace-nowrap">{{ $record->attendance_date->format('M j, Y') }}</td>
                                 <td class="whitespace-nowrap">{{ $record->type === 'check_in' ? 'Check-In' : 'Check-Out' }}</td>
                                 <td class="whitespace-nowrap">{{ $record->scanned_at->format('h:i A') }}</td>
+                                <td><x-ui.attendance-timing :record="$record" /></td>
                             </tr>
                         @empty
                             <tr>
-                                <td colspan="4"><x-ui.empty-state message="No gate attendance recorded yet." /></td>
+                                <td colspan="5"><x-ui.empty-state message="No gate attendance recorded yet." /></td>
                             </tr>
                         @endforelse
                     </tbody>
@@ -152,7 +158,7 @@
             <x-ui.card title="Guardians">
                 @forelse ($student->guardians as $guardian)
                     <div class="border-b border-gray-100 py-2 text-sm last:border-0">
-                        <p class="font-medium text-gray-900">{{ $guardian->first_name }} {{ $guardian->last_name }}</p>
+                        <p class="font-medium text-gray-900">{{ $guardian->full_name }}</p>
                         <p class="text-xs text-gray-500">
                             {{ $guardian->relationship_to_student ?? 'Guardian' }}
                             @if ($guardian->phone_number)

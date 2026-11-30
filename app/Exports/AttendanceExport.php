@@ -19,7 +19,7 @@ class AttendanceExport implements FromCollection, ShouldAutoSize, WithHeadings, 
 
     public function headings(): array
     {
-        return ['Date', 'LRN', 'Student Name', 'Section', 'Grade Level', 'Type', 'Time'];
+        return ['Date', 'LRN', 'Student Name', 'Section', 'Grade Level', 'Type', 'Time', 'Timing'];
     }
 
     public function map($record): array
@@ -32,6 +32,7 @@ class AttendanceExport implements FromCollection, ShouldAutoSize, WithHeadings, 
             $record->student->section->grade_level ?? '',
             $record->type === 'check_in' ? 'Check-In' : 'Check-Out',
             $record->scanned_at->format('h:i A'),
+            $record->timingLabel() ?? ($record->type === 'check_in' ? 'On time' : ''),
         ];
     }
 }

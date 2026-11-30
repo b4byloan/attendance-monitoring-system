@@ -25,6 +25,7 @@
                 <th>Grade Level</th>
                 <th>Type</th>
                 <th>Time</th>
+                <th>Timing</th>
             </tr>
         </thead>
         <tbody>
@@ -37,9 +38,10 @@
                     <td><x-ui.optional-value :value="$record->student->section->grade_level ?? null" /></td>
                     <td>{{ $record->type === 'check_in' ? 'Check-In' : 'Check-Out' }}</td>
                     <td>{{ $record->scanned_at->format('h:i A') }}</td>
+                    <td>{{ $record->timingLabel() ?? ($record->type === 'check_in' ? 'On time' : '') }}</td>
                 </tr>
             @empty
-                <tr><td colspan="7">No records match these filters.</td></tr>
+                <tr><td colspan="8">No records match these filters.</td></tr>
             @endforelse
         </tbody>
     </table>

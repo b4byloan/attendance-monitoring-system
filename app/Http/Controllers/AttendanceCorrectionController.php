@@ -10,6 +10,7 @@ use App\Models\Student;
 use App\Models\User;
 use App\Notifications\AttendanceCorrectionRequestedNotification;
 use App\Notifications\AttendanceCorrectionReviewedNotification;
+use App\Services\AttendanceRules;
 use Carbon\Carbon;
 use Illuminate\Http\Request;
 
@@ -123,18 +124,31 @@ class AttendanceCorrectionController extends Controller
         }
 
         $date = $correction->attendanceRecord->attendance_date;
+        $rules = AttendanceRules::make();
 
         if ($correction->requested_check_in_time) {
+            $checkInAt = Carbon::parse($date->toDateString().' '.$correction->requested_check_in_time);
+
             AttendanceRecord::updateOrCreate(
                 ['student_id' => $correction->student_id, 'type' => 'check_in', 'attendance_date' => $date],
-                ['scanned_at' => Carbon::parse($date->toDateString().' '.$correction->requested_check_in_time), 'recorded_by' => $request->user()->id]
+                [
+                    'scanned_at' => $checkInAt,
+                    'recorded_by' => $request->user()->id,
+                    ...$rules->evaluate(AttendanceRules::CHECK_IN, $checkInAt),
+                ]
             );
         }
 
         if ($correction->requested_check_out_time) {
+            $checkOutAt = Carbon::parse($date->toDateString().' '.$correction->requested_check_out_time);
+
             AttendanceRecord::updateOrCreate(
                 ['student_id' => $correction->student_id, 'type' => 'check_out', 'attendance_date' => $date],
-                ['scanned_at' => Carbon::parse($date->toDateString().' '.$correction->requested_check_out_time), 'recorded_by' => $request->user()->id]
+                [
+                    'scanned_at' => $checkOutAt,
+                    'recorded_by' => $request->user()->id,
+                    ...$rules->evaluate(AttendanceRules::CHECK_OUT, $checkOutAt),
+                ]
             );
         }
 

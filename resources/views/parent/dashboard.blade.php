@@ -43,6 +43,15 @@
             @else
                 <x-ui.badge color="gray">Not Checked In Yet</x-ui.badge>
             @endif
+            @if ($todayCheckIn?->is_late)
+                <x-ui.badge color="amber">
+                    Late{{ $todayCheckIn->late_minutes ? ' (+'.$todayCheckIn->late_minutes.' min)' : '' }}
+                </x-ui.badge>
+            @endif
+        </div>
+
+        <div class="mb-4">
+            <x-ui.late-summary :student="$student" :count="$lateCount ?? null" :threshold="$lateThreshold ?? 3" />
         </div>
 
         <div class="grid grid-cols-2 gap-4">

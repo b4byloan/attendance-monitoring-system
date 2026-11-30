@@ -60,6 +60,10 @@
                             <div class="flex justify-between gap-4"><dt class="text-gray-500">Gate Records</dt><dd class="font-medium">{{ $attendanceCount }}</dd></div>
                             <div class="flex justify-between gap-4"><dt class="text-gray-500">Subject Records</dt><dd class="font-medium">{{ $subjectRecords->total() }}</dd></div>
                         </dl>
+
+                        <div class="mt-4 border-t border-gray-100 pt-3">
+                            <x-ui.late-summary :student="$student" :count="$lateCount ?? null" :threshold="$lateThreshold ?? 3" />
+                        </div>
                     </x-ui.card>
 
                     <x-ui.card title="QR Code">
@@ -144,6 +148,7 @@
                                 <th class="px-4 py-3 text-left">Date</th>
                                 <th class="px-4 py-3 text-left">Type</th>
                                 <th class="px-4 py-3 text-left">Time</th>
+                                <th class="px-4 py-3 text-left">Timing</th>
                                 <th class="px-4 py-3 text-left">Recorded By</th>
                             </tr>
                         </thead>
@@ -156,10 +161,11 @@
                                         <x-ui.badge color="{{ $record->type === 'check_in' ? 'green' : 'blue' }}">{{ $record->type === 'check_in' ? 'Check-In' : 'Check-Out' }}</x-ui.badge>
                                     </td>
                                     <td class="px-4 py-3">{{ $record->scanned_at->format('h:i A') }}</td>
+                                    <td class="px-4 py-3"><x-ui.attendance-timing :record="$record" /></td>
                                     <td class="px-4 py-3"><x-ui.optional-value :value="$record->recordedBy->name ?? null" /></td>
                                 </tr>
                             @empty
-                                <tr><td colspan="5"><x-ui.empty-state message="No gate attendance recorded yet." /></td></tr>
+                                <tr><td colspan="6"><x-ui.empty-state message="No gate attendance recorded yet." /></td></tr>
                             @endforelse
                         </tbody>
                     </x-ui.table>
@@ -170,7 +176,7 @@
             <x-ui.card title="Guardians">
                 @forelse ($student->guardians as $guardian)
                     <a href="{{ route('admin.guardians.show', $guardian) }}" class="block py-2 border-b border-gray-100 text-sm last:border-0 hover:text-emerald-600">
-                        {{ $guardian->first_name }} {{ $guardian->last_name }}
+                        {{ $guardian->full_name }}
                         <span class="text-gray-400">— {{ $guardian->relationship_to_student ?? 'Guardian' }}</span>
                     </a>
                 @empty

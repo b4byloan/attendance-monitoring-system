@@ -12,7 +12,9 @@ test('parent can register and is linked to a guardian record', function () {
     Notification::fake();
 
     $response = $this->post('/register', [
-        'name' => 'Maria Santos',
+        'first_name' => 'Maria',
+        'middle_name' => 'M',
+        'last_name' => 'Santos',
         'email' => 'maria@example.com',
         'phone_number' => '09171234567',
         'relationship_to_student' => 'Mother',
@@ -25,6 +27,7 @@ test('parent can register and is linked to a guardian record', function () {
     $user = User::where('email', 'maria@example.com')->firstOrFail();
 
     expect($user->role)->toBe('parent')
+        ->and($user->name)->toBe('Maria M Santos')
         ->and($user->is_active)->toBeTrue()
         ->and($user->email_verified_at)->toBeNull()
         ->and($user->otp_code)->not->toBeNull();
@@ -34,6 +37,7 @@ test('parent can register and is linked to a guardian record', function () {
     $this->assertAuthenticatedAs($user);
     $this->assertDatabaseHas('guardians', [
         'first_name' => 'Maria',
+        'middle_name' => 'M',
         'last_name' => 'Santos',
         'phone_number' => '09171234567',
         'email' => 'maria@example.com',
@@ -267,6 +271,9 @@ test('student registration page uses a suffix dropdown and icon groups', functio
 test('parent registration page offers a role dropdown from the guardian options', function () {
     $this->get('/register')
         ->assertOk()
+        ->assertSee('parent_middle_name', false)
+        ->assertSee('name="middle_name"', false)
+        ->assertSee('A single middle initial is accepted.')
         ->assertSee('<select id="relationship_to_student" name="relationship_to_student"', false)
         ->assertSee('<option value="Mother"', false)
         ->assertSee('<option value="Father"', false)
@@ -276,20 +283,24 @@ test('parent registration page offers a role dropdown from the guardian options'
 
 test('registration requires valid account details', function () {
     $this->post('/register', [
-        'name' => '',
+        'first_name' => '',
+        'middle_name' => '',
+        'last_name' => '',
         'email' => 'not-an-email',
         'phone_number' => '',
         'relationship_to_student' => '',
         'password' => 'short',
         'password_confirmation' => 'different',
-    ])->assertSessionHasErrors(['name', 'email', 'phone_number', 'relationship_to_student', 'password']);
+    ])->assertSessionHasErrors(['first_name', 'middle_name', 'last_name', 'email', 'phone_number', 'relationship_to_student', 'password']);
 
     $this->assertDatabaseCount('users', 0);
 });
 
 test('parent registration only accepts a known role', function () {
     $this->post('/register', [
-        'name' => 'Maria Santos',
+        'first_name' => 'Maria',
+        'middle_name' => 'M',
+        'last_name' => 'Santos',
         'email' => 'maria@example.com',
         'phone_number' => '09171234567',
         'relationship_to_student' => 'Wizard',
@@ -302,7 +313,9 @@ test('parent registration only accepts a known role', function () {
 
 test('parent registration enforces a valid mobile number', function () {
     $this->post('/register', [
-        'name' => 'Maria Santos',
+        'first_name' => 'Maria',
+        'middle_name' => 'M',
+        'last_name' => 'Santos',
         'email' => 'maria@example.com',
         'phone_number' => '12345',
         'relationship_to_student' => 'Father',

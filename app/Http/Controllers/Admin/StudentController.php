@@ -6,6 +6,7 @@ use App\Http\Controllers\Concerns\LoadsNotificationBell;
 use App\Http\Controllers\Concerns\RedirectsAfterForm;
 use App\Http\Controllers\Controller;
 use App\Models\Section;
+use App\Models\Setting;
 use App\Models\Student;
 use App\Models\Subject;
 use Illuminate\Database\Eloquent\Builder;
@@ -24,7 +25,8 @@ class StudentController extends Controller
         $sort = (string) $request->input('sort');
         $direction = strtolower((string) $request->input('direction')) === 'desc' ? 'desc' : 'asc';
 
-        $query = Student::with('section', 'user');
+        $query = Student::with('section', 'user')
+            ->withCount(['attendanceRecords as late_count' => fn ($q) => $q->where('is_late', true)]);
 
         if ($search = $request->input('search')) {
             $terms = preg_split('/\s+/', $search, -1, PREG_SPLIT_NO_EMPTY) ?: [];
@@ -52,6 +54,7 @@ class StudentController extends Controller
 
         return view('admin.students.index', [
             'students' => $students,
+            'lateThreshold' => Setting::current()->lateFlagThreshold(),
             'sections' => Section::orderBy('name')->get(['id', 'name']),
         ])->with($this->notificationBellData());
     }
@@ -144,6 +147,7 @@ class StudentController extends Controller
 
         return view('admin.students.show', [
             'student' => $student,
+            'lateThreshold' => Setting::current()->lateFlagThreshold(),
             'subjects' => $subjects,
             'sections' => Section::orderBy('name')->get(['id', 'name']),
             'selectedSubjectId' => $selectedSubjectId,

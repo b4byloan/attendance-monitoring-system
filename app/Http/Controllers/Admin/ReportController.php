@@ -7,6 +7,7 @@ use App\Http\Controllers\Concerns\LoadsNotificationBell;
 use App\Http\Controllers\Controller;
 use App\Models\AttendanceRecord;
 use App\Models\Section;
+use App\Models\Setting;
 use App\Models\Student;
 use Barryvdh\DomPDF\Facade\Pdf;
 use Carbon\Carbon;
@@ -29,6 +30,8 @@ class ReportController extends Controller
         $present = (clone $baseRecords)->where('type', 'check_in')->pluck('student_id')->unique()->count();
         $checkIns = (clone $baseRecords)->where('type', 'check_in')->count();
         $checkOuts = (clone $baseRecords)->where('type', 'check_out')->count();
+        $lateCheckIns = (clone $baseRecords)->where('type', 'check_in')->where('is_late', true)->count();
+        $lateThreshold = Setting::current()->lateFlagThreshold();
 
         [$dateFrom, $dateTo] = $this->resolveDateRange($request);
         $didNotCheckIn = ($dateFrom && $dateFrom === $dateTo) ? ($totalStudents - $present) : null;
@@ -43,6 +46,7 @@ class ReportController extends Controller
 
         return view('admin.reports.index', compact(
             'totalStudents', 'present', 'checkIns', 'checkOuts', 'didNotCheckIn',
+            'lateCheckIns', 'lateThreshold',
             'records', 'sections', 'gradeLevels', 'schoolYears'
         ))->with($this->notificationBellData());
     }

@@ -25,7 +25,7 @@
                 </span>
             </div>
         </x-ui.card>
-
+        
         <x-ui.card tone="green" class="transition hover:shadow-lg hover:scale-105">
             <div class="flex items-start justify-between gap-3">
                 <div class="min-w-0">
@@ -90,12 +90,38 @@
                 </span>
             </div>
         </x-ui.card>
+
+        <x-ui.card tone="amber" class="transition hover:shadow-lg hover:scale-105">
+            <div class="flex items-start justify-between gap-3">
+                <div class="min-w-0">
+                    <p class="text-xs uppercase tracking-wide text-white-500 font-bold sm:text-sm">Late Check-Ins Today</p>
+                    <p class="mt-1 text-2xl font-bold text-amber-600 sm:text-3xl">{{ $lateToday }}</p>
+                    <p class="mt-1 text-xs text-white-400 font-semibold">After the check-in cutoff</p>
+                </div>
+                <span class="flex h-10 w-10 shrink-0 items-center justify-center rounded-full text-amber-600">
+                    <x-ui.icon name="alert-triangle" class="h-7 w-7" />
+                </span>
+            </div>
+        </x-ui.card>
+
+        <x-ui.card tone="red" class="transition hover:shadow-lg hover:scale-105">
+            <div class="flex items-start justify-between gap-3">
+                <div class="min-w-0">
+                    <p class="text-xs uppercase tracking-wide text-white-500 font-bold sm:text-sm">Late Threshold Reached</p>
+                    <p class="mt-1 text-2xl font-bold text-red-700 sm:text-3xl">{{ $flaggedStudents }}</p>
+                    <p class="mt-1 text-xs text-white-400 font-semibold">Students at the configured late limit</p>
+                </div>
+                <span class="flex h-10 w-10 shrink-0 items-center justify-center rounded-full text-red-600">
+                    <x-ui.icon name="flag" class="h-7 w-7" />
+                </span>
+            </div>
+        </x-ui.card>
     </div>
 
-    <x-ui.notice type="warning">
+    {{-- <x-ui.notice type="warning">
         "Absent Today" counts active students without a gate check-in today — it can't yet tell a real absence
         from a non-school day, since there's no school calendar in the system.
-    </x-ui.notice>
+    </x-ui.notice> --}}
 
     <x-ui.card :padded="false" class="mb-6 overflow-hidden border-t-4 border-t-emerald-700">
         <x-slot:header>

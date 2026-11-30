@@ -29,15 +29,15 @@
 </div>
 <div class="space-y-4">
     <div>
-        <label class="block text-sm font-medium text-gray-700 mb-1">Full Middle Name</label>
+        <label class="block text-sm font-medium text-gray-700 mb-1">Middle Name or Initial</label>
         <x-ui.form-field icon="user" name="middle_name">
             <input type="text" name="middle_name" required maxlength="255"
                    value="{{ old('middle_name', $student->middle_name ?? '') }}"
-                   placeholder="Full middle name (e.g. Dela Cruz)"
+                   placeholder="Middle name or initial (e.g. Dela Cruz or D)"
                    data-uppercase autocapitalize="characters"
                    class="w-full border-0 bg-transparent px-3 py-2 text-sm text-gray-900 outline-none focus:ring-0">
         </x-ui.form-field>
-        <p class="mt-1 text-xs text-gray-500">Enter the complete middle name — do not enter the middle initial only.</p>
+        <p class="mt-1 text-xs text-gray-500">Enter the middle name or its initial. A single initial is accepted.</p>
         @error('middle_name')<p class="text-red-600 text-xs mt-1">{{ $message }}</p>@enderror
     </div>
     <div>

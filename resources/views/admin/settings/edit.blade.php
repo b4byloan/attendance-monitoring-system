@@ -164,8 +164,12 @@
         </x-ui.card>
 
         <x-ui.card title="Attendance Settings">
-            <x-ui.notice type="warning">
-                Not yet enforced. These values save correctly, but the Scanner doesn't check them yet — no cutoff blocking, no "late" flag anywhere in the system.
+            <x-ui.notice type="info">
+                Check-ins after the <strong>Check-in Cutoff</strong> (plus the optional grace below) are recorded as
+                <strong>Late</strong>; check-outs before the <strong>Check-out Start</strong> are flagged
+                <strong>Early out</strong> and check-outs after the <strong>Check-out Cutoff</strong> are marked
+                <strong>After cutoff</strong>. Scans are still recorded — the flags only describe their timing, and the
+                school timezone above is used to compare them.
             </x-ui.notice>
             <div class="grid grid-cols-1 sm:grid-cols-2 gap-4 mb-4">
                 <div>
@@ -197,12 +201,25 @@
                     </x-ui.form-field>
                 </div>
             </div>
-            <div>
-                <label class="block text-sm font-medium text-gray-700 mb-1">Late Threshold (minutes)</label>
-                <x-ui.form-field icon="hash">
-                    <input type="number" name="late_threshold_minutes" value="{{ old('late_threshold_minutes', $settings->late_threshold_minutes) }}" min="0"
-                           class="w-full border-0 bg-transparent px-3 py-2 text-sm text-gray-900 outline-none focus:ring-0">
-                </x-ui.form-field>
+            <div class="grid grid-cols-1 sm:grid-cols-2 gap-4">
+                <div>
+                    <label class="block text-sm font-medium text-gray-700 mb-1">Late Grace (minutes)</label>
+                    <x-ui.form-field icon="hash">
+                        <input type="number" name="late_threshold_minutes" value="{{ old('late_threshold_minutes', $settings->late_threshold_minutes) }}" min="0" max="240"
+                               class="w-full border-0 bg-transparent px-3 py-2 text-sm text-gray-900 outline-none focus:ring-0">
+                    </x-ui.form-field>
+                    <p class="mt-1 text-xs text-gray-500">Minutes after the check-in cutoff that still count as on time. Leave blank or 0 to mark late immediately after the cutoff.</p>
+                    @error('late_threshold_minutes')<p class="text-red-600 text-xs mt-1">{{ $message }}</p>@enderror
+                </div>
+                <div>
+                    <label class="block text-sm font-medium text-gray-700 mb-1">Late Flag Threshold (occurrences)</label>
+                    <x-ui.form-field icon="alert-triangle">
+                        <input type="number" name="late_flag_threshold" value="{{ old('late_flag_threshold', $settings->late_flag_threshold ?? 3) }}" min="1" max="100" required
+                               class="w-full border-0 bg-transparent px-3 py-2 text-sm text-gray-900 outline-none focus:ring-0">
+                    </x-ui.form-field>
+                    <p class="mt-1 text-xs text-gray-500">A student is flagged once their total late check-ins reach this number.</p>
+                    @error('late_flag_threshold')<p class="text-red-600 text-xs mt-1">{{ $message }}</p>@enderror
+                </div>
             </div>
         </x-ui.card>
 

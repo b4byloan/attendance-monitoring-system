@@ -39,7 +39,7 @@ class AttendanceNotifier
                     )
                     : new AttendanceRecorded(
                         studentName: $student->full_name,
-                        guardianName: trim($guardian->first_name.' '.$guardian->last_name),
+                        guardianName: $guardian->full_name,
                         date: $date,
                         time: $time,
                         subjectName: $details['subject'] ?? null,

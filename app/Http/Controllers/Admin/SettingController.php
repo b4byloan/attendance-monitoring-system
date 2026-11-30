@@ -2,6 +2,7 @@
 
 namespace App\Http\Controllers\Admin;
 
+use App\Casts\HourMinute;
 use App\Http\Controllers\Concerns\LoadsNotificationBell;
 use App\Http\Controllers\Controller;
 use App\Models\Setting;
@@ -59,27 +60,29 @@ class SettingController extends Controller
     {
         $settings = Setting::current();
 
-        // PHP rejects an upload before Laravel can validate it (size limits, an
-        // unwritable temporary directory, an interrupted transfer). Report the
-        // actual reason instead of showing a generic "the upload failed" note.
+        // <input type="time"> round-trips the stored HH:MM:SS value and submits
+        // "08:00:00", which did not match the H:i validation rule even when the
+        // field was untouched. Normalise every time field before validating.
+        $timeFields = [
+            'school_start_time', 'school_end_time',
+            'checkin_start_time', 'checkin_cutoff_time',
+            'checkout_start_time', 'checkout_cutoff_time',
+        ];
+
+        $request->merge(collect($timeFields)
+            ->mapWithKeys(fn (string $field): array => [$field => $this->normalizeTime($request->input($field))])
+            ->all());
+
+        // Only a *chosen* file should ever produce an upload error. When the
+        // form is submitted without a file, Symfony drops the UPLOAD_ERR_NO_FILE
+        // entry and there is simply nothing to process.
         $logo = $request->file('logo');
-        $uploadError = $logo instanceof UploadedFile ? $logo->getError() : null;
+        $uploadError = $logo instanceof UploadedFile
+            ? $logo->getError()
+            : $this->rawUploadError();
 
         if ($uploadError !== null && ($uploadMessage = UploadErrorMessages::for($uploadError)) !== null) {
             return back()->withInput()->withErrors(['logo' => $uploadMessage]);
-        }
-
-        // When PHP cannot create its temporary file it discards the file bag,
-        // so the request looks exactly like "no file chosen" and the settings
-        // would save while quietly ignoring the image. Treat an empty file bag
-        // on a multipart submission as a failed upload instead.
-        if ($this->logoUploadWasDropped($request)) {
-            return back()->withInput()->withErrors([
-                'logo' => 'The server did not receive the logo file, so nothing was changed. PHP could not process '
-                    .'the upload — make sure its temporary directory ('.UploadErrorMessages::temporaryDirectory()
-                    .') is writable and `post_max_size` is larger than the image. Ask the server administrator to '
-                    .'check `upload_tmp_dir` in php.ini.',
-            ]);
         }
 
         $validated = $request->validate([
@@ -97,7 +100,8 @@ class SettingController extends Controller
             'checkin_cutoff_time' => ['nullable', 'date_format:H:i'],
             'checkout_start_time' => ['nullable', 'date_format:H:i'],
             'checkout_cutoff_time' => ['nullable', 'date_format:H:i'],
-            'late_threshold_minutes' => ['nullable', 'integer', 'min:0'],
+            'late_threshold_minutes' => ['nullable', 'integer', 'min:0', 'max:240'],
+            'late_flag_threshold' => ['required', 'integer', 'min:1', 'max:100'],
             'qr_format' => ['required', 'in:png'],
             'qr_default_size' => ['required', 'integer', 'min:100', 'max:1000'],
             'sms_provider' => ['required', 'in:semaphore'],
@@ -125,9 +129,11 @@ class SettingController extends Controller
         $previousLogoPath = $settings->school_logo_path;
         $newLogoPath = null;
 
-        if ($request->hasFile('logo')) {
+        $newLogo = $request->file('logo');
+
+        if ($newLogo instanceof UploadedFile && $newLogo->isValid()) {
             try {
-                $stored = $request->file('logo')->store(self::LOGO_DIRECTORY, self::LOGO_DISK);
+                $stored = $newLogo->store(self::LOGO_DIRECTORY, self::LOGO_DISK);
             } catch (Throwable $exception) {
                 Log::error('School logo upload failed while writing to the public disk.', [
                     'disk' => self::LOGO_DISK,
@@ -171,21 +177,36 @@ class SettingController extends Controller
     }
 
     /**
-     * A browser submitting the settings form always sends a multipart body.
-     * If PHP starts the request without any parsed file entries, the upload was
-     * dropped before Laravel could inspect it (typically an unwritable
-     * upload_tmp_dir), which would otherwise save the settings without the logo.
+     * Normalise <input type="time"> values to H:i before validation.
+     *
+     * Browsers submit "HH:MM:SS" whenever the rendered value contains seconds,
+     * which is what the database stores. Empty strings become null so optional
+     * fields never fail the H:i rule.
      */
-    private function logoUploadWasDropped(Request $request): bool
+    private function normalizeTime(mixed $value): ?string
     {
-        if (! str_contains((string) $request->header('Content-Type'), 'multipart/form-data')) {
-            return false;
+        if ($value === null) {
+            return null;
         }
 
-        if ($request->files->count() > 0) {
-            return false;
+        if (! is_string($value)) {
+            $value = (string) $value;
         }
 
-        return (int) $request->server('CONTENT_LENGTH', 0) > 0;
+        $value = trim($value);
+
+        return $value === '' ? null : HourMinute::normalize($value);
+    }
+
+    /**
+     * PHP reports rejected uploads in $_FILES even when Symfony discards an
+     * unusable entry (for example UPLOAD_ERR_NO_TMP_DIR). UPLOAD_ERR_NO_FILE
+     * maps to null, so "no file chosen" is never treated as an error.
+     */
+    private function rawUploadError(): ?int
+    {
+        $error = $_FILES['logo']['error'] ?? null;
+
+        return is_int($error) && $error !== UPLOAD_ERR_NO_FILE ? $error : null;
     }
 }

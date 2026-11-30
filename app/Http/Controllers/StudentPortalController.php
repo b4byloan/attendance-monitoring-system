@@ -6,6 +6,7 @@ use App\Http\Controllers\Concerns\LoadsNotificationBell;
 use App\Models\Announcement;
 use App\Models\AttendanceRecord;
 use App\Models\GuardianLinkRequest;
+use App\Models\Setting;
 use App\Models\Student;
 use App\Notifications\GuardianLinkRespondedNotification;
 use App\Services\QrCodeService;
@@ -39,6 +40,8 @@ class StudentPortalController extends Controller
 
         return view('student.dashboard', [
             'student' => $student,
+            'lateThreshold' => Setting::current()->lateFlagThreshold(),
+            'lateCount' => $student->late_count,
             'todayCheckIn' => $todayCheckIn,
             'todayCheckOut' => $todayCheckOut,
             'recent' => $recent,
@@ -96,6 +99,8 @@ class StudentPortalController extends Controller
 
         return view('student.attendance', [
             'student' => $student,
+            'lateThreshold' => Setting::current()->lateFlagThreshold(),
+            'lateCount' => $student->late_count,
             'records' => $records,
             'subjectRows' => $subjectAttendance['rows'],
             'subjectSessions' => $subjectAttendance['sessions'],

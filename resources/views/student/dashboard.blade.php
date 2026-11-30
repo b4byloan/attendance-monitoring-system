@@ -11,6 +11,10 @@
         </div>
     </div>
 
+    <div class="mb-6">
+        <x-ui.late-summary :student="$student" :count="$lateCount ?? null" :threshold="$lateThreshold ?? 3" />
+    </div>
+
     <x-ui.card class="mb-6">
         <dl class="grid grid-cols-2 sm:grid-cols-3 gap-4 text-sm">
             <div><dt class="text-gray-500 text-xs uppercase">Grade Level</dt><dd class="font-medium mt-0.5">{{ $student->section->grade_level ?? '—' }}</dd></div>
@@ -33,6 +37,11 @@
             <x-ui.badge color="blue">Checked In</x-ui.badge>
         @else
             <x-ui.badge color="gray">Not Checked In Yet</x-ui.badge>
+        @endif
+        @if ($todayCheckIn?->is_late)
+            <x-ui.badge color="amber">
+                Late{{ $todayCheckIn->late_minutes ? ' (+'.$todayCheckIn->late_minutes.' min)' : '' }}
+            </x-ui.badge>
         @endif
         <div class="grid grid-cols-2 gap-4 mt-4">
             <div class="bg-gray-50 rounded-lg p-4">

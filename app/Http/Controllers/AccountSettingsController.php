@@ -8,6 +8,7 @@ use App\Models\User;
 use App\Services\OtpService;
 use Illuminate\Http\RedirectResponse;
 use Illuminate\Http\Request;
+use Illuminate\Support\Facades\DB;
 use Illuminate\View\View;
 
 class AccountSettingsController extends Controller
@@ -31,13 +32,16 @@ class AccountSettingsController extends Controller
         $user = $request->user();
         $validated = $request->validated();
 
-        $user->name = $validated['name'];
+        DB::transaction(function () use ($user, $validated): void {
+            $user->name = $validated['name'];
 
-        if (! empty($validated['new_password'])) {
-            $user->password = $validated['new_password'];
-        }
+            if (! empty($validated['new_password'])) {
+                $user->password = $validated['new_password'];
+            }
 
-        $user->save();
+            $user->save();
+            $this->syncLinkedRecordName($user, $validated['name']);
+        });
 
         if (! $user->isAdmin()) {
             return back()->with('success', 'Your account has been updated.');
@@ -98,5 +102,48 @@ class AccountSettingsController extends Controller
     private function layoutFor(User $user): string
     {
         return $user->isAdmin() || $user->isTeachingStaff() ? 'layout' : 'simple-layout';
+    }
+
+    private function syncLinkedRecordName(User $user, string $name): void
+    {
+        $nameParts = preg_split('/\s+/u', trim($name), -1, PREG_SPLIT_NO_EMPTY) ?: [];
+
+        if ($user->isParent()) {
+            $guardian = $user->guardian ?? $user->pendingGuardian;
+
+            if ($guardian) {
+                $firstName = array_shift($nameParts) ?? $name;
+                $lastName = (string) (array_pop($nameParts) ?? '');
+                $middleName = $nameParts ? implode(' ', $nameParts) : null;
+
+                $guardian->update([
+                    'first_name' => $firstName,
+                    'middle_name' => $middleName,
+                    'last_name' => $lastName,
+                ]);
+            }
+
+            return;
+        }
+
+        if (! $user->isStudent() || ! $user->student) {
+            return;
+        }
+
+        $student = $user->student;
+
+        if ($student->suffix && $nameParts && mb_strtoupper((string) end($nameParts), 'UTF-8') === mb_strtoupper($student->suffix, 'UTF-8')) {
+            array_pop($nameParts);
+        }
+
+        $firstName = array_shift($nameParts) ?? $name;
+        $lastName = (string) (array_pop($nameParts) ?? '');
+        $middleName = $nameParts ? implode(' ', $nameParts) : null;
+
+        $student->update([
+            'first_name' => $firstName,
+            'middle_name' => $middleName,
+            'last_name' => $lastName,
+        ]);
     }
 }

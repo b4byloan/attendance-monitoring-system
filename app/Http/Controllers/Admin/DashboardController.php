@@ -8,6 +8,7 @@ use App\Models\Announcement;
 use App\Models\AttendanceRecord;
 use App\Models\Guardian;
 use App\Models\Section;
+use App\Models\Setting;
 use App\Models\Student;
 use Illuminate\View\View;
 
@@ -65,6 +66,15 @@ class DashboardController extends Controller
         $bySection = $presentStudents->groupBy(fn ($student) => $student->section->name ?? 'Unassigned')->map->count();
         $latestAnnouncements = Announcement::visible()->orderByDesc('is_pinned')->orderByDesc('publish_date')->limit(5)->get();
 
+        $lateToday = AttendanceRecord::whereDate('attendance_date', $today)
+            ->where('type', 'check_in')
+            ->where('is_late', true)
+            ->count();
+        $lateThreshold = Setting::current()->lateFlagThreshold();
+        $flaggedStudents = $lateThreshold > 0
+            ? Student::has('lateCheckIns', '>=', $lateThreshold)->count()
+            : 0;
+
         return view('admin.dashboard', array_merge(
             compact(
                 'totalStudents',
@@ -81,7 +91,9 @@ class DashboardController extends Controller
                 'monthlyData',
                 'byGradeLevel',
                 'bySection',
-                'latestAnnouncements'
+                'latestAnnouncements',
+                'lateToday',
+                'flaggedStudents'
             ),
             $this->notificationBellData()
         ));

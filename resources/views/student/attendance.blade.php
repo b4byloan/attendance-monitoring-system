@@ -8,6 +8,10 @@
         <x-ui.back-button :href="route('student.dashboard')" label="Back to dashboard" />
     </div>
 
+    <div class="mb-4">
+        <x-ui.late-summary :student="$student" :count="$lateCount ?? null" :threshold="$lateThreshold ?? 3" />
+    </div>
+
     <x-ui.card class="mb-4">
         <form method="GET" class="flex flex-wrap items-end gap-3">
             <div class="min-w-[160px] flex-1 sm:flex-none">
@@ -73,6 +77,7 @@
                     <th class="px-4 py-3 text-left">Date</th>
                     <th class="px-4 py-3 text-left">Type</th>
                     <th class="px-4 py-3 text-left">Time</th>
+                    <th class="px-4 py-3 text-left">Timing</th>
                 </tr>
             </thead>
             <tbody class="divide-y">
@@ -86,9 +91,10 @@
                             </x-ui.badge>
                         </td>
                         <td class="px-4 py-3">{{ $record->scanned_at->format('h:i A') }}</td>
+                        <td class="px-4 py-3"><x-ui.attendance-timing :record="$record" /></td>
                     </tr>
                 @empty
-                    <tr><td colspan="4"><x-ui.empty-state message="No records for this period." /></td></tr>
+                    <tr><td colspan="5"><x-ui.empty-state message="No records for this period." /></td></tr>
                 @endforelse
             </tbody>
         </x-ui.table>

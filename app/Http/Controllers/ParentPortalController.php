@@ -7,6 +7,7 @@ use App\Models\Announcement;
 use App\Models\AttendanceRecord;
 use App\Models\GuardianLinkRequest;
 use App\Models\Section;
+use App\Models\Setting;
 use App\Models\Student;
 use App\Notifications\GuardianLinkRequestedNotification;
 use App\Services\SubjectAttendanceService;
@@ -70,7 +71,10 @@ class ParentPortalController extends Controller
 
         return view('parent.dashboard', compact(
             'student', 'students', 'todayCheckIn', 'todayCheckOut', 'totalPresentDays', 'recent', 'announcements'
-        ))->with($this->notificationBellData());
+        ))->with([
+            'lateThreshold' => Setting::current()->lateFlagThreshold(),
+            'lateCount' => $student->late_count,
+        ])->with($this->notificationBellData());
     }
 
     public function attendance(Request $request, Student $student, SubjectAttendanceService $subjectAttendance)
@@ -101,6 +105,8 @@ class ParentPortalController extends Controller
         return view('parent.attendance', [
             'student' => $student,
             'students' => $students,
+            'lateThreshold' => Setting::current()->lateFlagThreshold(),
+            'lateCount' => $student->late_count,
             'records' => $records,
             'subjectRows' => $subjectAttendance['rows'],
             'subjectSessions' => $subjectAttendance['sessions'],
@@ -144,7 +150,7 @@ class ParentPortalController extends Controller
         $validated = $request->validate([
             'lrn' => ['required', 'digits:12'],
             'first_name' => ['required', 'string', 'max:255'],
-            'middle_name' => ['nullable', 'string', 'max:255'],
+            'middle_name' => ['required', 'string', 'max:255'],
             'last_name' => ['required', 'string', 'max:255'],
             'grade_level' => ['required', 'string', Rule::exists('sections', 'grade_level')],
             'section_id' => [
@@ -191,7 +197,7 @@ class ParentPortalController extends Controller
         $linkRequest->fill(['status' => 'pending', 'responded_at' => null])->save();
 
         $student->user->notify(new GuardianLinkRequestedNotification(
-            guardianName: trim($guardian->first_name.' '.$guardian->last_name),
+            guardianName: $guardian->full_name,
             relationship: $guardian->relationship_to_student ?: 'Guardian',
             linkRequestId: $linkRequest->id,
         ));
