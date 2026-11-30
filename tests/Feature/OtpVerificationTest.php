@@ -124,6 +124,8 @@ it('sends an otp when an unverified account signs in', function () {
 
     $this->assertAuthenticatedAs($user);
 
+    expect(config('mail.default'))->toBe('array');
+
     Notification::assertSentTo($user, OtpCodeNotification::class);
 });
 

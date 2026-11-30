@@ -2,6 +2,7 @@
 
 namespace App\Services;
 
+use App\Mail\AttendanceNotification;
 use App\Mail\AttendanceRecorded;
 use App\Models\Student;
 use Illuminate\Support\Facades\Log;
@@ -25,15 +26,28 @@ class AttendanceNotifier
 
         foreach ($guardians as $guardian) {
             try {
-                Mail::to($guardian->email)->queue(new AttendanceRecorded(
-                    studentName: $student->full_name,
-                    guardianName: trim($guardian->first_name.' '.$guardian->last_name),
-                    date: (string) ($details['date'] ?? now()->format('F j, Y')),
-                    time: (string) ($details['time'] ?? now()->format('h:i A')),
-                    subjectName: $details['subject'] ?? null,
-                    status: (string) ($details['status'] ?? 'Present'),
-                    recordedBy: $details['recorded_by'] ?? null,
-                ));
+                $status = (string) ($details['status'] ?? 'Present');
+                $date = (string) ($details['date'] ?? now()->format('F j, Y'));
+                $time = (string) ($details['time'] ?? now()->format('h:i A'));
+                $mail = in_array($status, ['TIME IN', 'TIME OUT'], true)
+                    ? new AttendanceNotification(
+                        studentName: $student->full_name,
+                        gradeSection: $student->section?->name ?? 'Not assigned',
+                        date: $date,
+                        time: $time,
+                        status: $status,
+                    )
+                    : new AttendanceRecorded(
+                        studentName: $student->full_name,
+                        guardianName: trim($guardian->first_name.' '.$guardian->last_name),
+                        date: $date,
+                        time: $time,
+                        subjectName: $details['subject'] ?? null,
+                        status: $status,
+                        recordedBy: $details['recorded_by'] ?? null,
+                    );
+
+                Mail::mailer('alerts')->to($guardian->email)->queue($mail);
             } catch (Throwable $exception) {
                 Log::warning('Attendance email could not be queued.', [
                     'student_id' => $student->id,

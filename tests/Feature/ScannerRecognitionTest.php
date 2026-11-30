@@ -1,8 +1,12 @@
 <?php
 
+use App\Mail\AttendanceNotification;
+use App\Models\AttendanceRecord;
+use App\Models\Guardian;
 use App\Models\Section;
 use App\Models\Student;
 use App\Models\User;
+use Illuminate\Support\Facades\Mail;
 
 function recognitionFixture(): array
 {
@@ -38,6 +42,47 @@ it('recognises a valid QR code when the scanner adds line breaks or changes case
             'attendance' => 'check_in',
         ])
         ->assertJsonPath('student.lrn', $student->lrn);
+});
+
+it('emails guardians with time-in and time-out templates when a gate QR is scanned', function () {
+    Mail::fake();
+
+    [$admin, $student] = recognitionFixture();
+    $guardian = Guardian::create([
+        'first_name' => 'Parent',
+        'last_name' => 'Tolerant',
+        'phone_number' => '09171234567',
+        'email' => 'parent@example.test',
+        'status' => 'active',
+    ]);
+    $guardian->students()->attach($student);
+
+    $this->actingAs($admin)
+        ->postJson(route('scanner.verify'), ['token' => $student->qr_code])
+        ->assertOk()
+        ->assertJsonPath('attendance', 'check_in');
+
+    AttendanceRecord::query()
+        ->where('student_id', $student->id)
+        ->update(['scanned_at' => now()->subMinutes(3)]);
+
+    $this->actingAs($admin)
+        ->postJson(route('scanner.verify'), ['token' => $student->qr_code])
+        ->assertOk()
+        ->assertJsonPath('attendance', 'check_out');
+
+    Mail::assertQueued(
+        AttendanceNotification::class,
+        fn (AttendanceNotification $mail): bool => $mail->hasTo($guardian->email)
+            && $mail->status === 'TIME IN'
+            && str_contains($mail->render(), 'Your Child Has Arrived!'),
+    );
+    Mail::assertQueued(
+        AttendanceNotification::class,
+        fn (AttendanceNotification $mail): bool => $mail->hasTo($guardian->email)
+            && $mail->status === 'TIME OUT'
+            && str_contains($mail->render(), 'Your Child Has Left School'),
+    );
 });
 
 it('still reports genuinely unknown QR codes as not found', function () {

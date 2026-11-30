@@ -78,7 +78,11 @@ it('records classroom attendance under the selected subject', function () {
         'status' => 'present',
     ]);
 
-    Mail::assertQueued(AttendanceRecorded::class);
+    Mail::assertQueued(
+        AttendanceRecorded::class,
+        fn (AttendanceRecorded $mail): bool => $mail->mailer === 'alerts'
+            && $mail->hasTo('parent@example.test'),
+    );
 });
 
 it('rejects a scan when no subject is selected', function () {

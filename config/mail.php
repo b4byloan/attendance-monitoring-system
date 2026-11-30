@@ -49,6 +49,20 @@ return [
             'local_domain' => env('MAIL_EHLO_DOMAIN', parse_url((string) env('APP_URL', 'http://localhost'), PHP_URL_HOST)),
         ],
 
+        'alerts' => [
+            'transport' => 'smtp',
+            'scheme' => env('ALERT_MAIL_SCHEME'),
+            'host' => env('ALERT_MAIL_HOST'),
+            'port' => env('ALERT_MAIL_PORT', 587),
+            'username' => env('ALERT_MAIL_USERNAME'),
+            'password' => env('ALERT_MAIL_PASSWORD'),
+            'timeout' => null,
+            'from' => [
+                'address' => env('ALERT_MAIL_FROM_ADDRESS'),
+                'name' => env('ALERT_MAIL_FROM_NAME'),
+            ],
+        ],
+
         'ses' => [
             'transport' => 'ses',
         ],
@@ -98,7 +112,6 @@ return [
         ],
 
     ],
-
     /*
     |--------------------------------------------------------------------------
     | Global "From" Address
