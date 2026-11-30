@@ -62,12 +62,12 @@ class ScannerController extends Controller
 
         $hasCheckIn = AttendanceRecord::where('student_id', $student->id)
             ->where('type', 'check_in')
-            ->where('attendance_date', $today)
+            ->whereDate('attendance_date', $today)
             ->exists();
 
         $hasCheckOut = AttendanceRecord::where('student_id', $student->id)
             ->where('type', 'check_out')
-            ->where('attendance_date', $today)
+            ->whereDate('attendance_date', $today)
             ->exists();
 
         if ($hasCheckIn && $hasCheckOut) {
@@ -108,7 +108,7 @@ class ScannerController extends Controller
             'date' => $record->attendance_date->format('F j, Y'),
             'time' => $record->scanned_at->format('h:i A'),
             'subject' => null,
-            'status' => $type === 'check_in' ? 'Checked In' : 'Checked Out',
+            'status' => $type === 'check_in' ? 'TIME IN' : 'TIME OUT',
             'recorded_by' => $request->user()->name,
         ]);
 
@@ -165,12 +165,12 @@ class ScannerController extends Controller
 
         $hasCheckIn = AttendanceRecord::where('student_id', $student->id)
             ->where('type', 'check_in')
-            ->where('attendance_date', $validated['attendance_date'])
+            ->whereDate('attendance_date', $validated['attendance_date'])
             ->exists();
 
         $hasCheckOut = AttendanceRecord::where('student_id', $student->id)
             ->where('type', 'check_out')
-            ->where('attendance_date', $validated['attendance_date'])
+            ->whereDate('attendance_date', $validated['attendance_date'])
             ->exists();
 
         if ($hasCheckIn && $hasCheckOut) {
@@ -201,7 +201,7 @@ class ScannerController extends Controller
             'date' => $record->attendance_date->format('F j, Y'),
             'time' => $record->scanned_at->format('h:i A'),
             'subject' => null,
-            'status' => $type === 'check_in' ? 'Checked In' : 'Checked Out',
+            'status' => $type === 'check_in' ? 'TIME IN' : 'TIME OUT',
             'recorded_by' => $request->user()->name,
         ]);
 
