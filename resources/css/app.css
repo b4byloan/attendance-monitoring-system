@@ -124,3 +124,7 @@ dialog[open]::backdrop {
         animation: none;
     }
 }
+
+img {
+    object-fit: cover;
+}

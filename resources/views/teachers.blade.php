@@ -21,11 +21,6 @@
                         Our teaching staff guide learners through daily instruction and support school attendance monitoring.
                     </p>
                 </div>
-                <a href="{{ route('home') }}"
-                   class="inline-flex items-center gap-2 self-start rounded-md border border-slate-300 bg-white px-4 py-2.5 text-sm font-semibold text-slate-700 transition hover:border-emerald-300 hover:bg-emerald-50 hover:text-emerald-900 sm:self-auto">
-                    <x-ui.icon name="arrow-left" class="h-4 w-4" />
-                    Back to home
-                </a>
             </div>
 
             <div class="mt-10 grid gap-6 sm:grid-cols-2 lg:grid-cols-3">

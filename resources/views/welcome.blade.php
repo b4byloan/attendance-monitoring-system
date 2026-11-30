@@ -49,7 +49,7 @@
                         @if ($schoolSettings->school_logo_path)
                             <img src="{{ asset('storage/' . $schoolSettings->school_logo_path) }}"
                                  alt="{{ $schoolSettings->school_name }} logo"
-                                 class="h-14 w-14 rounded-full object-contain">
+                                 class="h-14 w-14 rounded-full object-cover">
                         @else
                             <span class="flex h-14 w-14 items-center justify-center rounded-full bg-emerald-700 text-white">
                                 <x-ui.icon name="school" class="h-7 w-7" />

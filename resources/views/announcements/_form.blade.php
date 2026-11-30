@@ -5,8 +5,7 @@
 <div>
     <label class="block text-sm font-medium text-gray-700 mb-1">Title</label>
     <x-ui.form-field icon="megaphone" name="title">
-        <input type="text" name="title" value="{{ old('title', $announcement->title ?? '') }}" maxlength="255"
-               class="w-full border-0 bg-transparent px-3 py-2 text-sm text-gray-900 outline-none focus:ring-0">
+        <input type="text" name="title" value="{{ old('title', $announcement->title ?? '') }}" maxlength="255" oninput="this.value = this.value.toUpperCase()" class="w-full border-0 bg-transparent px-3 py-2 text-sm text-gray-900 outline-none focus:ring-0">
     </x-ui.form-field>
     @error('title')<p class="text-red-600 text-xs mt-1">{{ $message }}</p>@enderror
 </div>
@@ -22,7 +21,7 @@
     <label class="block text-sm font-medium text-gray-700 mb-1">Announcement Image (optional)</label>
     @if (! empty($announcement?->image_path))
         <img src="{{ asset('storage/' . $announcement->image_path) }}" alt=""
-             class="mb-2 max-h-40 w-auto max-w-full rounded border border-gray-200 object-contain">
+             class="mb-2 block max-h-64 w-auto max-w-md rounded border border-gray-200 object-cover ">
     @endif
     <input type="file" name="image" accept="image/*"
            class="w-full rounded-lg border border-gray-300 px-3 py-2 text-sm focus:outline-none focus:ring-2 focus:ring-emerald-500">

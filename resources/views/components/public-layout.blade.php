@@ -74,7 +74,7 @@
                 @if ($schoolSettings->school_logo_path)
                     <img src="{{ asset('storage/' . $schoolSettings->school_logo_path) }}"
                          alt="{{ $schoolSettings->school_name }} logo"
-                         class="h-11 w-11 shrink-0 rounded-full object-contain sm:h-12 sm:w-12">
+                         class="h-11 w-11 shrink-0 rounded-full object-cover sm:h-12 sm:w-12">
                 @else
                     <span class="flex h-11 w-11 shrink-0 items-center justify-center rounded-full bg-emerald-700 text-white sm:h-12 sm:w-12">
                         <x-ui.icon name="school" class="h-6 w-6" />
@@ -146,7 +146,7 @@
                     @if ($schoolSettings->school_logo_path)
                         <img src="{{ asset('storage/' . $schoolSettings->school_logo_path) }}"
                              alt="{{ $schoolSettings->school_name }} logo"
-                             class="h-12 w-12 shrink-0 rounded-full bg-white object-contain p-1">
+                             class="h-12 w-12 shrink-0 rounded-full bg-white object-cover p-1">
                     @else
                         <span class="flex h-12 w-12 shrink-0 items-center justify-center rounded-full bg-white/10 text-white ring-1 ring-white/20">
                             <x-ui.icon name="school" class="h-6 w-6" />
