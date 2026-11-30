@@ -33,6 +33,31 @@ it('shows active school announcements and hides expired announcements', function
     $response->assertDontSee('animate-spin');
 });
 
+it('limits homepage announcements while keeping all announcements on the public page', function () {
+    foreach (range(1, 4) as $index) {
+        Announcement::withoutEvents(fn () => Announcement::create([
+            'title' => "Homepage announcement {$index}",
+            'description' => "Announcement details {$index}.",
+            'section_id' => null,
+            'publish_date' => now()->subDays(5 - $index)->toDateString(),
+            'status' => 'published',
+            'is_pinned' => false,
+        ]));
+    }
+
+    $this->get('/')
+        ->assertOk()
+        ->assertSee('Homepage announcement 2')
+        ->assertSee('Homepage announcement 3')
+        ->assertSee('Homepage announcement 4')
+        ->assertDontSee('Homepage announcement 1');
+
+    $this->get(route('public-announcements.index'))
+        ->assertOk()
+        ->assertSee('Homepage announcement 1')
+        ->assertSee('Homepage announcement 4');
+});
+
 it('shows all active announcements on the public announcements page', function () {
     Announcement::withoutEvents(fn () => Announcement::create([
         'title' => 'Public announcements page',

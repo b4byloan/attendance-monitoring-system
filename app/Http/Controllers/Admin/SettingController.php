@@ -5,13 +5,29 @@ namespace App\Http\Controllers\Admin;
 use App\Http\Controllers\Concerns\LoadsNotificationBell;
 use App\Http\Controllers\Controller;
 use App\Models\Setting;
+use App\Support\UploadEnvironment;
+use App\Support\UploadErrorMessages;
+use Illuminate\Http\RedirectResponse;
 use Illuminate\Http\Request;
+use Illuminate\Http\UploadedFile;
+use Illuminate\Support\Facades\Log;
+use Illuminate\Support\Facades\Storage;
 use Illuminate\Validation\Rule;
 use Illuminate\View\View;
+use Throwable;
 
 class SettingController extends Controller
 {
     use LoadsNotificationBell;
+
+    /**
+     * Uploaded logos are written to the public disk so Laravel can serve them
+     * from /storage without a controller, regardless of the default
+     * FILESYSTEM_DISK (which points at the private local disk).
+     */
+    private const LOGO_DISK = 'public';
+
+    private const LOGO_DIRECTORY = 'logos';
 
     /**
      * Laravel's file size rules are expressed in kilobytes, not bytes or
@@ -34,12 +50,37 @@ class SettingController extends Controller
             'apiKeyConfigured',
             'logoMaxKilobytes',
             'logoMaxMegabytes'
-        ))->with($this->notificationBellData());
+        ))
+            ->with('uploadProblems', UploadEnvironment::problems())
+            ->with($this->notificationBellData());
     }
 
-    public function update(Request $request)
+    public function update(Request $request): RedirectResponse
     {
         $settings = Setting::current();
+
+        // PHP rejects an upload before Laravel can validate it (size limits, an
+        // unwritable temporary directory, an interrupted transfer). Report the
+        // actual reason instead of showing a generic "the upload failed" note.
+        $logo = $request->file('logo');
+        $uploadError = $logo instanceof UploadedFile ? $logo->getError() : null;
+
+        if ($uploadError !== null && ($uploadMessage = UploadErrorMessages::for($uploadError)) !== null) {
+            return back()->withInput()->withErrors(['logo' => $uploadMessage]);
+        }
+
+        // When PHP cannot create its temporary file it discards the file bag,
+        // so the request looks exactly like "no file chosen" and the settings
+        // would save while quietly ignoring the image. Treat an empty file bag
+        // on a multipart submission as a failed upload instead.
+        if ($this->logoUploadWasDropped($request)) {
+            return back()->withInput()->withErrors([
+                'logo' => 'The server did not receive the logo file, so nothing was changed. PHP could not process '
+                    .'the upload — make sure its temporary directory ('.UploadErrorMessages::temporaryDirectory()
+                    .') is writable and `post_max_size` is larger than the image. Ask the server administrator to '
+                    .'check `upload_tmp_dir` in php.ini.',
+            ]);
+        }
 
         $validated = $request->validate([
             'school_name' => ['required', 'string', 'max:255'],
@@ -81,12 +122,70 @@ class SettingController extends Controller
         unset($validated['academic_year_start'], $validated['academic_year_end'], $validated['logo']);
         $validated['sms_enabled'] = $request->boolean('sms_enabled');
 
+        $previousLogoPath = $settings->school_logo_path;
+        $newLogoPath = null;
+
         if ($request->hasFile('logo')) {
-            $validated['school_logo_path'] = $request->file('logo')->store('logos', 'public');
+            try {
+                $stored = $request->file('logo')->store(self::LOGO_DIRECTORY, self::LOGO_DISK);
+            } catch (Throwable $exception) {
+                Log::error('School logo upload failed while writing to the public disk.', [
+                    'disk' => self::LOGO_DISK,
+                    'directory' => self::LOGO_DIRECTORY,
+                    'exception' => $exception,
+                ]);
+
+                $stored = false;
+            }
+
+            if (! is_string($stored) || $stored === '') {
+                return back()->withInput()->withErrors([
+                    'logo' => 'The logo could not be saved to the public storage disk. Check that '
+                        .storage_path('app/public').' is writable and try again.',
+                ]);
+            }
+
+            $newLogoPath = $stored;
+            $validated['school_logo_path'] = $stored;
         }
 
         $settings->update($validated);
 
-        return back()->with('success', 'Settings updated.');
+        // Replacing a logo leaves the old file behind otherwise, slowly filling
+        // the disk on a live server.
+        if ($newLogoPath !== null && filled($previousLogoPath) && $previousLogoPath !== $newLogoPath) {
+            try {
+                Storage::disk(self::LOGO_DISK)->delete($previousLogoPath);
+            } catch (Throwable $exception) {
+                Log::warning('The previous school logo could not be deleted.', [
+                    'path' => $previousLogoPath,
+                    'exception' => $exception,
+                ]);
+            }
+        }
+
+        return back()->with(
+            'success',
+            $newLogoPath !== null ? 'Settings updated and the new logo was saved.' : 'Settings updated.'
+        );
+    }
+
+    /**
+     * A browser submitting the settings form always sends a multipart body.
+     * If PHP starts the request without any parsed file entries, the upload was
+     * dropped before Laravel could inspect it (typically an unwritable
+     * upload_tmp_dir), which would otherwise save the settings without the logo.
+     */
+    private function logoUploadWasDropped(Request $request): bool
+    {
+        if (! str_contains((string) $request->header('Content-Type'), 'multipart/form-data')) {
+            return false;
+        }
+
+        if ($request->files->count() > 0) {
+            return false;
+        }
+
+        return (int) $request->server('CONTENT_LENGTH', 0) > 0;
     }
 }

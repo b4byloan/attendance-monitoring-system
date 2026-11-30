@@ -132,19 +132,25 @@
                                 'bg-emerald-700' => ! $announcement->is_pinned,
                             ])></div>
                             <div class="flex flex-1 flex-col p-6">
-                                <div class="flex flex-wrap items-start justify-between gap-2">
-                                    <h3 class="text-lg font-bold leading-snug text-emerald-950">{{ $announcement->title }}</h3>
-                                    @if ($announcement->is_pinned)
-                                        <span class="rounded-full bg-yellow-100 px-2.5 py-0.5 text-xs font-bold uppercase tracking-wide text-yellow-800">Pinned</span>
-                                    @endif
+                                <div class="flex items-start gap-3">
+                                    <x-ui.announcement-image :announcement="$announcement" variant="thumb" />
+
+                                    <div class="min-w-0 flex-1">
+                                        <div class="flex flex-wrap items-start justify-between gap-2">
+                                            <h3 class="text-lg font-bold leading-snug text-emerald-950">{{ $announcement->title }}</h3>
+                                            @if ($announcement->is_pinned)
+                                                <span class="rounded-full bg-yellow-100 px-2.5 py-0.5 text-xs font-bold uppercase tracking-wide text-yellow-800">Pinned</span>
+                                            @endif
+                                        </div>
+                                        <p class="mt-2 text-xs font-semibold uppercase tracking-wide text-slate-500">
+                                            {{ $announcement->isSchoolWide() ? 'School-wide' : ($announcement->section?->name ?? 'Section') }}
+                                            &middot; {{ $announcement->publish_date->format('M j, Y') }}
+                                            @if ($announcement->expiration_date)
+                                                &middot; until {{ $announcement->expiration_date->format('M j, Y') }}
+                                            @endif
+                                        </p>
+                                    </div>
                                 </div>
-                                <p class="mt-2 text-xs font-semibold uppercase tracking-wide text-slate-500">
-                                    {{ $announcement->isSchoolWide() ? 'School-wide' : ($announcement->section?->name ?? 'Section') }}
-                                    &middot; {{ $announcement->publish_date->format('M j, Y') }}
-                                    @if ($announcement->expiration_date)
-                                        &middot; until {{ $announcement->expiration_date->format('M j, Y') }}
-                                    @endif
-                                </p>
                                 <p class="mt-3 line-clamp-4 leading-7 text-slate-600 whitespace-pre-line">{{ $announcement->description }}</p>
                                 <a href="{{ route('public-announcements.index') }}"
                                    class="mt-auto inline-flex items-center gap-1.5 pt-5 text-sm font-semibold text-emerald-700 transition hover:text-emerald-900 hover:underline">

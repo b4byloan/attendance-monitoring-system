@@ -17,6 +17,7 @@ class WelcomeController extends Controller
                 ->with('section')
                 ->orderByDesc('is_pinned')
                 ->orderByDesc('publish_date')
+                ->limit(3)
                 ->get(),
         ]);
     }

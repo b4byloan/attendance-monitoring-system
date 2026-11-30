@@ -127,6 +127,7 @@ it('validates only the fields that belong to the selected account type', functio
         ->post(route('admin.users.store-account'), [
             'account_type' => 'student',
             'first_name' => 'No',
+            'middle_name' => 'Only',
             'last_name' => 'Section',
             'lrn' => '123456789046',
         ])
@@ -161,6 +162,7 @@ it('rejects unknown account types and invalid student data', function () {
         ->post(route('admin.users.store-account'), [
             'account_type' => 'student',
             'first_name' => 'Bad',
+            'middle_name' => 'Suffix',
             'last_name' => 'Suffix',
             'suffix' => 'Esq.',
             'lrn' => '123456789047',
@@ -172,6 +174,7 @@ it('rejects unknown account types and invalid student data', function () {
         ->post(route('admin.users.store-account'), [
             'account_type' => 'student',
             'first_name' => 'Bad',
+            'middle_name' => 'Lrn',
             'last_name' => 'Lrn',
             'lrn' => 'not-digits',
             'section_id' => $section->id,

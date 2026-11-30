@@ -1,11 +1,52 @@
 <x-layout title="School Settings" :unread-count="$unreadCount" :recent-notifications="$recentNotifications">
-    <form method="POST" action="{{ route('admin.settings.update') }}" enctype="multipart/form-data" class="space-y-6">
+    <form method="POST" action="{{ route('admin.settings.update') }}" enctype="multipart/form-data" class="space-y-6" data-settings-form>
         @csrf
         @method('PUT')
 
+        @php
+            $uploadProblems = $uploadProblems ?? [];
+        @endphp
+
+        {{-- Server-side problems that stop uploads from working at all. They are
+             listed on the page (not only in a toast) so the reason a submitted
+             image was not saved can never be missed. --}}
+        @if (! empty($uploadProblems))
+            <div class="rounded-lg border border-amber-300 bg-amber-50 p-4 text-sm text-amber-900" role="alert" data-upload-problems>
+                <p class="font-semibold">Uploads are not fully available on this server.</p>
+                <ul class="mt-2 list-disc space-y-1 pl-5">
+                    @foreach ($uploadProblems as $problem)
+                        <li>{{ $problem }}</li>
+                    @endforeach
+                </ul>
+            </div>
+        @endif
+
+        {{-- Validation failures used to leave only a short-lived toast behind.
+             This block stays visible until the form is submitted again. --}}
+        @if ($errors->any())
+            <div class="rounded-lg border border-red-300 bg-red-50 p-4 text-sm text-red-800" role="alert" data-validation-errors>
+                <p class="font-semibold">
+                    {{ $errors->has('logo') && $errors->count() === 1
+                        ? 'The new logo could not be uploaded, so nothing on this page was changed.'
+                        : 'Your settings were not saved.' }}
+                </p>
+                <ul class="mt-2 list-disc space-y-1 pl-5">
+                    @foreach ($errors->all() as $error)
+                        <li>{{ $error }}</li>
+                    @endforeach
+                </ul>
+            </div>
+        @endif
+
         <x-ui.card title="School Information">
-            @if ($settings->school_logo_path)
-                <img src="{{ asset('storage/' . $settings->school_logo_path) }}" class="h-16 mb-3 rounded">
+            @if ($settings->school_logo_url)
+                <img src="{{ $settings->school_logo_url }}" alt="Current school logo" class="h-16 mb-2 rounded" data-current-logo>
+                @unless ($settings->hasSchoolLogoFile())
+                    <p class="mb-3 text-xs text-amber-700" role="status">
+                        The saved logo file is missing from the public disk. Upload it again, or run
+                        <code>php artisan storage:link</code> on the server.
+                    </p>
+                @endunless
             @endif
             <div class="mb-4">
                 <label for="school-logo" class="block text-sm font-medium text-gray-700 mb-1">School Logo</label>

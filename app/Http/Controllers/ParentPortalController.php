@@ -65,6 +65,7 @@ class ParentPortalController extends Controller
             })
             ->orderByDesc('is_pinned')
             ->orderByDesc('publish_date')
+            ->limit(4)
             ->get();
 
         return view('parent.dashboard', compact(

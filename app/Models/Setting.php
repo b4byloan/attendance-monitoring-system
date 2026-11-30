@@ -3,6 +3,7 @@
 namespace App\Models;
 
 use Illuminate\Database\Eloquent\Model;
+use Illuminate\Support\Facades\Storage;
 
 class Setting extends Model
 {
@@ -25,5 +26,32 @@ class Setting extends Model
         return static::firstOrCreate([], [
             'academic_year' => now()->year.'-'.(now()->year + 1),
         ]);
+    }
+
+    /**
+     * Public URL for the uploaded school logo.
+     *
+     * The URL is derived from the incoming request (asset()) rather than
+     * config('app.url'), so it follows the host and scheme the browser used —
+     * including an ngrok tunnel or a reverse proxy that sends
+     * X-Forwarded-Proto/Host. Nothing here hard-codes localhost or a tunnel
+     * domain. Stored files live on the public disk, which is served from
+     * /storage by `php artisan storage:link`.
+     */
+    public function getSchoolLogoUrlAttribute(): ?string
+    {
+        return filled($this->school_logo_path)
+            ? asset('storage/'.$this->school_logo_path)
+            : null;
+    }
+
+    /**
+     * Whether the stored logo path still exists on the public disk. A missing
+     * file usually means storage:link was never run or the file was removed.
+     */
+    public function hasSchoolLogoFile(): bool
+    {
+        return filled($this->school_logo_path)
+            && Storage::disk('public')->exists($this->school_logo_path);
     }
 }

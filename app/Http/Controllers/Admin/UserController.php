@@ -202,7 +202,12 @@ class UserController extends Controller
         $common = $request->validate([
             'account_type' => ['required', Rule::in(['student', 'guardian', 'teacher', 'admin', 'guard'])],
             'first_name' => ['required', 'string', 'max:255'],
-            'middle_name' => ['nullable', 'string', 'max:255'],
+            'middle_name' => [
+                Rule::requiredIf(fn (): bool => $request->input('account_type') === 'student'),
+                'nullable',
+                'string',
+                'max:255',
+            ],
             'last_name' => ['required', 'string', 'max:255'],
         ]);
 

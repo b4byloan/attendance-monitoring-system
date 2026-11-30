@@ -114,52 +114,12 @@
 
         <div class="p-5">
             @if (($latestAnnouncements ?? collect())->isNotEmpty())
+                {{-- Dashboard previews stay compact: attached images render as a
+                     small thumbnail beside the title instead of a full banner.
+                     The latest-announcements limit is unchanged in the controller. --}}
                 <div class="grid gap-4 sm:grid-cols-2 xl:grid-cols-3">
                     @foreach ($latestAnnouncements as $announcement)
-                        <article class="flex h-full min-w-0 flex-col overflow-hidden rounded-lg border border-gray-200 bg-white shadow-sm transition hover:shadow-lg hover:scale-105">
-                            @if ($announcement->image_path)
-                                <img src="{{ asset('storage/' . $announcement->image_path) }}"
-                                     alt=""
-                                     class="aspect-[16/9] w-full object-cover">
-                            @endif
-
-                            <div class="flex flex-1 flex-col gap-3 p-4">
-                                <div class="flex items-start gap-3">
-                                    <span @class([
-                                        'flex h-9 w-9 shrink-0 items-center justify-center rounded-full',
-                                        'bg-amber-100 text-amber-700' => $announcement->is_pinned,
-                                        'bg-emerald-100 text-emerald-700' => ! $announcement->is_pinned,
-                                    ])>
-                                        <x-ui.icon name="megaphone" class="h-4 w-4" />
-                                    </span>
-                                    <div class="min-w-0">
-                                        <h4 class="break-words text-sm font-bold text-gray-900">{{ $announcement->title }}</h4>
-                                        <p class="mt-1 text-[11px] font-semibold uppercase tracking-wide text-gray-500">
-                                            {{ $announcement->isSchoolWide() ? 'School-wide' : ($announcement->section->name ?? 'Section') }}
-                                            &middot; {{ $announcement->publish_date->format('M j, Y') }}
-                                        </p>
-                                    </div>
-                                </div>
-
-                                <p class="line-clamp-3 whitespace-pre-line text-sm leading-6 text-gray-600">{{ $announcement->description }}</p>
-
-                                <div class="mt-auto flex flex-wrap items-center justify-between gap-2 pt-1">
-                                    @if ($announcement->is_pinned)
-                                        <span class="inline-flex items-center gap-1 rounded-full bg-amber-100 px-2 py-0.5 text-[11px] font-semibold uppercase tracking-wide text-amber-800">
-                                            <x-ui.icon name="pin" class="h-3 w-3" /> Pinned
-                                        </span>
-                                    @else
-                                        <span></span>
-                                    @endif
-                                    <button>
-                                        <a href="{{ route('announcements.index') }}" class="text-xs font-semibold   text-emerald-700 hover:underline">
-                                            Read more
-                                        </a>
-                                    </button>
-                                    
-                                </div>
-                            </div>
-                        </article>
+                        <x-ui.announcement-card :announcement="$announcement" />
                     @endforeach
                 </div>
             @else

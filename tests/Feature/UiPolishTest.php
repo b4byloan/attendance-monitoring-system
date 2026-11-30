@@ -93,6 +93,7 @@ it('keeps the announcement search bar sticky while scrolling', function () {
         ->get(route('announcements.index'))
         ->assertOk()
         ->assertSee('sticky top-0 z-20', false)
+        ->assertDontSee('data-announcement-sidebar', false)
         ->assertSee('Search announcements by title');
 });
 

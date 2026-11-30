@@ -132,6 +132,7 @@ it('allows registering again with the email of a deleted student account', funct
     $student = Student::create([
         'lrn' => '123456789951',
         'first_name' => 'Reuse',
+        'middle_name' => 'Dela',
         'last_name' => 'Me',
         'section_id' => $section->id,
         'status' => 'active',
@@ -147,6 +148,7 @@ it('allows registering again with the email of a deleted student account', funct
     Student::create([
         'lrn' => '123456789951',
         'first_name' => 'Reuse',
+        'middle_name' => 'Dela',
         'last_name' => 'Me',
         'section_id' => $section->id,
         'status' => 'active',
@@ -156,6 +158,7 @@ it('allows registering again with the email of a deleted student account', funct
     $this->post('/register/student', [
         'lrn' => '123456789951',
         'first_name' => 'Reuse',
+        'middle_name' => 'Dela',
         'last_name' => 'Me',
         'grade_level' => 'Grade 10',
         'section_id' => $section->id,

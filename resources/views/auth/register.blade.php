@@ -168,6 +168,7 @@
                                 <label for="first_name" class="block text-sm font-semibold text-slate-700">First name</label>
                                 <x-auth.field icon="user" name="first_name">
                                     <input id="first_name" type="text" name="first_name" value="{{ old('registration_type') === 'student' ? old('first_name') : '' }}" required autocomplete="given-name"
+                                           data-uppercase autocapitalize="characters"
                                            class="w-full border-0 bg-transparent px-4 py-3 text-slate-900 outline-none focus:ring-0">
                                 </x-auth.field>
                             </div>
@@ -175,17 +176,21 @@
                                 <label for="last_name" class="block text-sm font-semibold text-slate-700">Last name</label>
                                 <x-auth.field icon="user" name="last_name">
                                     <input id="last_name" type="text" name="last_name" value="{{ old('registration_type') === 'student' ? old('last_name') : '' }}" required autocomplete="family-name"
+                                           data-uppercase autocapitalize="characters"
                                            class="w-full border-0 bg-transparent px-4 py-3 text-slate-900 outline-none focus:ring-0">
                                 </x-auth.field>
                             </div>
                         </div>
                         <div class="grid gap-4 sm:grid-cols-2">
                             <div>
-                                <label for="middle_name" class="block text-sm font-semibold text-slate-700">Middle name</label>
+                                <label for="middle_name" class="block text-sm font-semibold text-slate-700">Full middle name</label>
                                 <x-auth.field icon="user" name="middle_name">
-                                    <input id="middle_name" type="text" name="middle_name" value="{{ old('registration_type') === 'student' ? old('middle_name') : '' }}" autocomplete="additional-name"
+                                    <input id="middle_name" type="text" name="middle_name" value="{{ old('registration_type') === 'student' ? old('middle_name') : '' }}" required autocomplete="additional-name"
+                                           placeholder="Full middle name (e.g. Dela Cruz)"
+                                           data-uppercase autocapitalize="characters"
                                            class="w-full border-0 bg-transparent px-4 py-3 text-slate-900 outline-none focus:ring-0">
                                 </x-auth.field>
+                                <p class="mt-1 text-xs text-slate-500">Enter your complete middle name — do not enter the middle initial only.</p>
                             </div>
                             <div>
                                 <label for="suffix" class="block text-sm font-semibold text-slate-700">Suffix <span class="mt-1 text-xs text-slate-500">(optional)</span></label>
@@ -261,6 +266,7 @@
     </div>
 
     @push('scripts')
+        @include('partials.input-masks')
         <script>
             document.addEventListener('DOMContentLoaded', function () {
                 const tabsContainer = document.querySelector('[data-register-tabs]');

@@ -107,6 +107,7 @@ test('student registration rejects a suffix that does not match the school recor
     Student::create([
         'lrn' => '123456789012',
         'first_name' => 'Juan',
+        'middle_name' => 'Dela',
         'last_name' => 'Cruz',
         'suffix' => 'Jr.',
         'section_id' => $section->id,
@@ -117,6 +118,7 @@ test('student registration rejects a suffix that does not match the school recor
     $this->post('/register/student', [
         'lrn' => '123456789012',
         'first_name' => 'Juan',
+        'middle_name' => 'Dela',
         'last_name' => 'Cruz',
         'suffix' => 'Sr.',
         'grade_level' => 'Grade 10',
@@ -139,6 +141,7 @@ test('student registration rejects details that do not match the school record',
     Student::create([
         'lrn' => '123456789012',
         'first_name' => 'Juan',
+        'middle_name' => 'Dela',
         'last_name' => 'Cruz',
         'section_id' => $section->id,
         'qr_code' => 'qr-juan-cruz',
@@ -148,6 +151,7 @@ test('student registration rejects details that do not match the school record',
     $this->post('/register/student', [
         'lrn' => '123456789012',
         'first_name' => 'Pedro',
+        'middle_name' => 'Dela',
         'last_name' => 'Cruz',
         'grade_level' => 'Grade 10',
         'section_id' => $section->id,
@@ -171,6 +175,7 @@ test('student registration rejects a record that already has an account', functi
     Student::create([
         'lrn' => '123456789012',
         'first_name' => 'Juan',
+        'middle_name' => 'Dela',
         'last_name' => 'Cruz',
         'section_id' => $section->id,
         'qr_code' => 'qr-juan-cruz',
@@ -181,6 +186,7 @@ test('student registration rejects a record that already has an account', functi
     $this->post('/register/student', [
         'lrn' => '123456789012',
         'first_name' => 'Juan',
+        'middle_name' => 'Dela',
         'last_name' => 'Cruz',
         'grade_level' => 'Grade 10',
         'section_id' => $section->id,
@@ -317,6 +323,7 @@ test('student registration requires the suffix to match the school record', func
     Student::create([
         'lrn' => '123456789012',
         'first_name' => 'Juan',
+        'middle_name' => 'Dela',
         'last_name' => 'Cruz',
         'suffix' => 'Jr.',
         'section_id' => $section->id,
@@ -327,6 +334,7 @@ test('student registration requires the suffix to match the school record', func
     $this->post('/register/student', [
         'lrn' => '123456789012',
         'first_name' => 'Juan',
+        'middle_name' => 'Dela',
         'last_name' => 'Cruz',
         'suffix' => 'Sr.',
         'grade_level' => 'Grade 10',
@@ -349,6 +357,7 @@ test('verifying the otp links the student account to its school record', functio
     $student = Student::create([
         'lrn' => '123456789099',
         'first_name' => 'Maria',
+        'middle_name' => 'Dela',
         'last_name' => 'Lopez',
         'section_id' => $section->id,
         'qr_code' => 'qr-maria-lopez',
@@ -358,6 +367,7 @@ test('verifying the otp links the student account to its school record', functio
     $this->post('/register/student', [
         'lrn' => '123456789099',
         'first_name' => 'Maria',
+        'middle_name' => 'Dela',
         'last_name' => 'Lopez',
         'grade_level' => 'Grade 10',
         'section_id' => $section->id,
@@ -395,6 +405,7 @@ test('an unverified student registration can be retried with the same email', fu
     $student = Student::create([
         'lrn' => '123456789098',
         'first_name' => 'Jose',
+        'middle_name' => 'Dela',
         'last_name' => 'Reyes',
         'section_id' => $section->id,
         'qr_code' => 'qr-jose-reyes',
@@ -404,6 +415,7 @@ test('an unverified student registration can be retried with the same email', fu
     $payload = [
         'lrn' => '123456789098',
         'first_name' => 'Jose',
+        'middle_name' => 'Dela',
         'last_name' => 'Reyes',
         'grade_level' => 'Grade 10',
         'section_id' => $section->id,

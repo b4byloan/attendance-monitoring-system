@@ -12,7 +12,9 @@
             </div>
             <x-ui.button type="submit" variant="secondary">Search</x-ui.button>
             @if ($canCreate)
-                <x-ui.button type="button" onclick="document.getElementById('add-announcement-modal').showModal()"><x-ui.icon name="plus" class="h-4 w-4" /> Create Announcements</x-ui.button>
+                <x-ui.button type="button" onclick="document.getElementById('add-announcement-modal').showModal()">
+                    <x-ui.icon name="plus" class="h-4 w-4" /> Create Announcements
+                </x-ui.button>
             @endif
             @if (auth()->user()->isAdmin() && $totalAnnouncements > 0)
                 <x-ui.button type="button" variant="danger" onclick="document.getElementById('delete-all-announcements').showModal()">
@@ -32,12 +34,11 @@
                 'flex h-full min-w-0 flex-col overflow-hidden rounded-lg border border-gray-200 bg-white shadow-sm transition hover:shadow-md',
                 'border-t-4 border-t-amber-400' => $a->is_pinned,
             ])>
-                @if ($a->image_path)
-                    <img src="{{ asset('storage/' . $a->image_path) }}" alt=""
-                         class="aspect-[16/9] w-full object-cover">
-                @endif
-
                 <div class="flex flex-1 flex-col gap-3 p-4">
+                    @if ($a->image_path)
+                        <x-ui.announcement-image :announcement="$a" variant="full" />
+                    @endif
+
                     <div class="flex flex-wrap items-center gap-1.5">
                         @if ($a->is_pinned)
                             <span class="inline-flex items-center gap-1 rounded-full bg-amber-100 px-2 py-0.5 text-[11px] font-semibold uppercase tracking-wide text-amber-800">
@@ -53,7 +54,13 @@
                     </div>
 
                     <div>
-                        <h3 class="break-words text-base font-bold leading-snug text-gray-900">{{ $a->title }}</h3>
+                        <div class="flex items-start gap-3 align-center">
+                            <span class="flex h-9 w-9 shrink-0 items-center justify-center rounded-full bg-emerald-100 text-emerald-700">
+                                <x-ui.icon name="megaphone" class="h-4 w-4" />
+                            </span>
+                            <h3 class="break-words text-base font-bold leading-snug text-gray-900">{{ $a->title }}</h3>
+                        </div>
+
                         <p class="mt-1 text-[11px] font-semibold uppercase tracking-wide text-gray-500">
                             By {{ $a->author->name ?? 'Unknown' }} &middot; Published {{ $a->publish_date->format('M j, Y') }}
                             @if ($a->expiration_date) &middot; Expires {{ $a->expiration_date->format('M j, Y') }} @endif

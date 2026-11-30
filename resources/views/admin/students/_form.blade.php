@@ -12,6 +12,7 @@
         <label class="block text-sm font-medium text-gray-700 mb-1">First Name</label>
         <x-ui.form-field icon="user" name="first_name">
             <input type="text" name="first_name" required maxlength="255" value="{{ old('first_name', $student->first_name ?? '') }}"
+                   data-uppercase autocapitalize="characters"
                    class="w-full border-0 bg-transparent px-3 py-2 text-sm text-gray-900 outline-none focus:ring-0">
         </x-ui.form-field>
         @error('first_name')<p class="text-red-600 text-xs mt-1">{{ $message }}</p>@enderror
@@ -20,6 +21,7 @@
         <label class="block text-sm font-medium text-gray-700 mb-1">Last Name</label>
         <x-ui.form-field icon="user" name="last_name">
             <input type="text" name="last_name" required maxlength="255" value="{{ old('last_name', $student->last_name ?? '') }}"
+                   data-uppercase autocapitalize="characters"
                    class="w-full border-0 bg-transparent px-3 py-2 text-sm text-gray-900 outline-none focus:ring-0">
         </x-ui.form-field>
         @error('last_name')<p class="text-red-600 text-xs mt-1">{{ $message }}</p>@enderror
@@ -27,11 +29,16 @@
 </div>
 <div class="space-y-4">
     <div>
-        <label class="block text-sm font-medium text-gray-700 mb-1">Middle Name</label>
-        <x-ui.form-field icon="user">
-            <input type="text" name="middle_name" maxlength="255" value="{{ old('middle_name', $student->middle_name ?? '') }}"
+        <label class="block text-sm font-medium text-gray-700 mb-1">Full Middle Name</label>
+        <x-ui.form-field icon="user" name="middle_name">
+            <input type="text" name="middle_name" required maxlength="255"
+                   value="{{ old('middle_name', $student->middle_name ?? '') }}"
+                   placeholder="Full middle name (e.g. Dela Cruz)"
+                   data-uppercase autocapitalize="characters"
                    class="w-full border-0 bg-transparent px-3 py-2 text-sm text-gray-900 outline-none focus:ring-0">
         </x-ui.form-field>
+        <p class="mt-1 text-xs text-gray-500">Enter the complete middle name — do not enter the middle initial only.</p>
+        @error('middle_name')<p class="text-red-600 text-xs mt-1">{{ $message }}</p>@enderror
     </div>
     <div>
         <label class="block text-sm font-medium text-gray-700 mb-1">Suffix <span class="text-xs text-gray-500">(optional)</span></label>

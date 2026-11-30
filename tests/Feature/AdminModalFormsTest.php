@@ -131,6 +131,7 @@ it('returns to the page a modal form was opened from', function () {
             'account_type' => 'student',
             'lrn' => '123456789014',
             'first_name' => 'Modal',
+            'middle_name' => 'Middle',
             'last_name' => 'Student',
             'section_id' => $section->id,
             '_modal' => 'add-user-modal',

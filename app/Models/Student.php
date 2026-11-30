@@ -87,6 +87,10 @@ class Student extends Model
      * Find an active student record that matches the details a student or
      * guardian entered. LRN, first/last name, section and the section's
      * grade level must match; provided middle names and suffixes must match too.
+     *
+     * Every comparison is case-, spacing- and punctuation-tolerant so a
+     * difference in capitalisation (records are stored in upper case, typed
+     * details may not be) can never block a valid student.
      */
     public static function matchSchoolRecord(
         string $lrn,
@@ -97,17 +101,34 @@ class Student extends Model
         ?string $middleName = null,
         ?string $suffix = null,
     ): ?self {
+        $normalizeLrn = fn (?string $value): string => preg_replace('/\D+/', '', (string) $value) ?? '';
+
         $student = static::query()
             ->with('section')
-            ->where('lrn', $lrn)
+            ->where('lrn', $normalizeLrn($lrn))
             ->first();
 
         if (! $student || $student->status !== 'active') {
             return null;
         }
 
-        $normalize = fn (string $value): string => mb_strtolower(preg_replace('/\s+/', ' ', trim($value)) ?? '');
-        $normalizeSuffix = fn (?string $value): string => mb_strtolower(preg_replace('/[^a-z0-9]/i', '', (string) $value));
+        $normalize = function (?string $value): string {
+            $collapsed = preg_replace('/\s+/u', ' ', trim((string) $value)) ?? '';
+
+            return mb_strtoupper($collapsed, 'UTF-8');
+        };
+        $normalizeSuffix = fn (?string $value): string => mb_strtoupper(
+            preg_replace('/[^a-z0-9]/i', '', (string) $value) ?? '',
+            'UTF-8',
+        );
+        // "Grade 10", "grade10" and "10" all refer to the same grade level.
+        $normalizeGrade = function (?string $value): string {
+            $value = (string) $value;
+
+            return preg_match('/(\d{1,2})/', $value, $matches)
+                ? $matches[1]
+                : mb_strtoupper(preg_replace('/\s+/u', ' ', trim($value)) ?? '', 'UTF-8');
+        };
 
         $nameMatches = $normalize($student->first_name) === $normalize($firstName)
             && $normalize($student->last_name) === $normalize($lastName);
@@ -119,7 +140,7 @@ class Student extends Model
             || $normalizeSuffix($student->suffix) === $normalizeSuffix($suffix);
 
         $sectionMatches = (int) $student->section_id === $sectionId;
-        $gradeMatches = $normalize((string) $student->section?->grade_level) === $normalize($gradeLevel);
+        $gradeMatches = $normalizeGrade($student->section?->grade_level) === $normalizeGrade($gradeLevel);
 
         return $nameMatches && $middleMatches && $suffixMatches && $sectionMatches && $gradeMatches ? $student : null;
     }

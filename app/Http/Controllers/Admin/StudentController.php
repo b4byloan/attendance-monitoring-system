@@ -99,7 +99,7 @@ class StudentController extends Controller
         $validated = $request->validate([
             'lrn' => ['required', 'digits:12', 'unique:students,lrn'],
             'first_name' => ['required', 'string', 'max:255'],
-            'middle_name' => ['nullable', 'string', 'max:255'],
+            'middle_name' => ['required', 'string', 'max:255'],
             'last_name' => ['required', 'string', 'max:255'],
             'suffix' => ['nullable', Rule::in(Student::SUFFIXES)],
             'section_id' => ['required', 'exists:sections,id'],
@@ -159,7 +159,7 @@ class StudentController extends Controller
         $validated = $request->validate([
             'lrn' => ['required', 'digits:12', 'unique:students,lrn,'.$student->id],
             'first_name' => ['required', 'string', 'max:255'],
-            'middle_name' => ['nullable', 'string', 'max:255'],
+            'middle_name' => ['required', 'string', 'max:255'],
             'last_name' => ['required', 'string', 'max:255'],
             'suffix' => ['nullable', Rule::in(Student::SUFFIXES)],
             'section_id' => ['required', 'exists:sections,id'],

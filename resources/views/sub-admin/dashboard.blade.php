@@ -53,10 +53,18 @@
     <div class="grid grid-cols-1 lg:grid-cols-2 gap-6">
         <x-ui.card title="Latest Announcements">
             @forelse ($latestAnnouncements as $a)
-                <div class="py-2 border-b border-gray-100 text-sm last:border-0">
-                    @if ($a->is_pinned)<x-ui.icon name="pin" class="mr-1 inline h-3.5 w-3.5 align-text-bottom text-amber-500" />@endif
-                    <strong>{{ $a->title }}</strong>
-                    <span class="text-gray-400"> — {{ $a->publish_date->format('M j') }}</span>
+                <div class="flex items-center gap-3 border-b border-gray-100 py-2 text-sm last:border-0">
+                    <x-ui.announcement-image :announcement="$a" variant="thumb" />
+
+                    <div class="min-w-0 flex-1">
+                        <div class="flex items-start gap-1">
+                            @if ($a->is_pinned)
+                                <x-ui.icon name="pin" class="mt-0.5 h-3.5 w-3.5 shrink-0 text-amber-500" />
+                            @endif
+                            <strong class="break-words">{{ $a->title }}</strong>
+                        </div>
+                        <span class="text-xs text-gray-400">{{ $a->publish_date->format('M j, Y') }}</span>
+                    </div>
                 </div>
             @empty
                 <x-ui.empty-state message="No announcements yet." />

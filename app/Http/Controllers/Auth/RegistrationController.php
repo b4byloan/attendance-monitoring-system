@@ -102,7 +102,7 @@ class RegistrationController extends Controller
         $validated = $request->validate([
             'lrn' => ['required', 'digits:12'],
             'first_name' => ['required', 'string', 'max:255'],
-            'middle_name' => ['nullable', 'string', 'max:255'],
+            'middle_name' => ['required', 'string', 'max:255'],
             'last_name' => ['required', 'string', 'max:255'],
             'suffix' => ['nullable', 'string', 'in:Jr.,Sr.,II,III,IV,V'],
             'grade_level' => ['required', 'string', Rule::exists('sections', 'grade_level')],
