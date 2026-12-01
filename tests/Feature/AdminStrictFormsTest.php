@@ -1,5 +1,6 @@
 <?php
 
+use App\Models\Guardian;
 use App\Models\Section;
 use App\Models\Student;
 use App\Models\Subject;
@@ -147,9 +148,16 @@ it('rejects a subject without a description', function () {
 
 it('enforces digit-only mobile numbers on the guardian form', function () {
     $admin = User::factory()->create(['role' => 'admin', 'is_active' => true]);
+    $guardian = Guardian::create([
+        'first_name' => 'Maria',
+        'middle_name' => 'M',
+        'last_name' => 'Santos',
+        'phone_number' => '09171234567',
+        'status' => 'active',
+    ]);
 
     $this->actingAs($admin)
-        ->get(route('admin.users.index', ['tab' => 'guardians']))
+        ->get(route('admin.guardians.show', $guardian))
         ->assertOk()
         ->assertSee('name="phone_number"', false)
         ->assertSee('pattern="09[0-9]{9}"', false)

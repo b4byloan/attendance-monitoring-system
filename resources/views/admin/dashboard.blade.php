@@ -18,7 +18,7 @@
                 <div class="min-w-0">
                     <p class="text-xs uppercase tracking-wide text-white-500 font-bold sm:text-sm">Total Students</p>
                     <p class="mt-1 text-2xl font-bold text-gray-900 sm:text-3xl">{{ $totalStudents }}</p>
-                    <p class="mt-1 text-xs text-white-400 font-semibold">{{ $activeStudents }} active</p>
+                    <p class="mt-1 text-xs text-white-400 font-semibold">{{ $totalStudents }} enrolled</p>
                 </div>
                 <span class="flex h-10 w-10 shrink-0 items-center justify-center rounded-full text-indigo-600">
                     <x-ui.icon name="graduation-cap" class="h-8 w-8" />
@@ -31,7 +31,7 @@
                 <div class="min-w-0">
                     <p class="text-xs uppercase tracking-wide text-white-500 font-bold sm:text-sm">Present Today</p>
                     <p class="mt-1 text-2xl font-bold text-green-700 sm:text-3xl">{{ $presentToday }}</p>
-                    <p class="mt-1 text-xs text-white-400 font-semibold">{{ $presentRate }}% of active students</p>
+                    <p class="mt-1 text-xs text-white-400 font-semibold">{{ $presentRate }}% of students</p>
                 </div>
                 <span class="flex h-10 w-10 shrink-0 items-center justify-center rounded-full text-green-600">
                     <x-ui.icon name="circle-check" class="h-7 w-7" />
@@ -119,7 +119,7 @@
     </div>
 
     {{-- <x-ui.notice type="warning">
-        "Absent Today" counts active students without a gate check-in today — it can't yet tell a real absence
+        "Absent Today" counts students without a gate check-in today — it can't yet tell a real absence
         from a non-school day, since there's no school calendar in the system.
     </x-ui.notice> --}}
 

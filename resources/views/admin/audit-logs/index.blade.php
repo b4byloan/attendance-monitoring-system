@@ -92,18 +92,22 @@
         @php [$color, $icon] = $log->actionStyle(); $url = $log->subjectUrl(); @endphp
 
         <dialog id="audit-log-modal-{{ $log->id }}" class="w-full max-w-lg rounded-lg p-0 shadow-xl backdrop:bg-black/40">
-            <div class="relative p-6">
-                <button type="button" onclick="document.getElementById('audit-log-modal-{{ $log->id }}').close()" aria-label="Close dialog"
-                        class="absolute left-3 top-3 inline-flex h-8 w-8 items-center justify-center rounded-full text-gray-400 transition hover:bg-gray-100 hover:text-gray-700 focus:outline-none focus:ring-2 focus:ring-emerald-500">
-                    <x-ui.icon name="x" class="h-4 w-4" />
-                </button>
-
-                <h3 class="mb-4 pl-8 text-lg font-semibold text-gray-900">Log details</h3>
-
-                <div class="mb-4 pl-8">
-                    <x-ui.badge :color="$color" class="gap-1"><x-ui.icon :name="$icon" class="h-3 w-3" /> {{ $log->action }}</x-ui.badge>
+            <div class="flex max-h-[90vh] flex-col">
+                {{-- Pinned header: the close button stays visible while the details scroll. --}}
+                <div class="flex shrink-0 items-start justify-between gap-3 border-b border-gray-100 px-6 py-4">
+                    <div class="min-w-0">
+                        <h3 class="text-lg font-semibold text-gray-900">Log details</h3>
+                        <div class="mt-2">
+                            <x-ui.badge :color="$color" class="gap-1"><x-ui.icon :name="$icon" class="h-3 w-3" /> {{ $log->action }}</x-ui.badge>
+                        </div>
+                    </div>
+                    <button type="button" onclick="document.getElementById('audit-log-modal-{{ $log->id }}').close()" aria-label="Close dialog"
+                            class="-mr-2 -mt-1 inline-flex h-8 w-8 shrink-0 items-center justify-center rounded-full text-gray-400 transition hover:bg-gray-100 hover:text-gray-700 focus:outline-none focus:ring-2 focus:ring-emerald-500">
+                        <x-ui.icon name="x" class="h-4 w-4" />
+                    </button>
                 </div>
 
+                <div class="min-h-0 flex-1 overflow-y-auto px-6 py-4">
                 <dl class="space-y-3 text-sm">
                     <div>
                         <dt class="text-xs uppercase text-gray-500">Date/Time</dt>
@@ -145,6 +149,7 @@
 
                 <div class="mt-6 flex justify-end">
                     <x-ui.button type="button" variant="secondary" onclick="document.getElementById('audit-log-modal-{{ $log->id }}').close()">Close</x-ui.button>
+                </div>
                 </div>
             </div>
         </dialog>

@@ -50,6 +50,13 @@
     <p class="mt-1 text-xs text-gray-500">Added before the name for Teacher accounts.</p>
     @error('honorific')<p class="text-red-600 text-xs mt-1">{{ $message }}</p>@enderror
 </div>
+<div data-teacher-honorific @class(['hidden' => $selectedRole !== 'teacher'])>
+    <label class="block text-sm font-medium text-gray-700 mb-1">Teacher Photo <span class="text-xs text-gray-500">(optional)</span></label>
+    <input type="file" name="photo" accept="image/*" @disabled($selectedRole !== 'teacher') data-photo-upload
+           class="w-full rounded-lg border border-gray-300 px-3 py-2 text-sm text-gray-700 file:mr-3 file:rounded-md file:border-0 file:bg-emerald-50 file:px-3 file:py-1.5 file:text-sm file:font-medium file:text-emerald-700">
+    <p class="mt-1 text-xs text-gray-500">JPG, PNG, or WebP up to 5 MB. Shown on the public Teachers page.</p>
+    @error('photo')<p class="text-red-600 text-xs mt-1">{{ $message }}</p>@enderror
+</div>
 <div>
     <label class="block text-sm font-medium text-gray-700 mb-2">Assigned Sections (Teachers)</label>
     <div class="max-h-48 space-y-2 overflow-y-auto rounded-lg border border-gray-200 p-3">
@@ -65,30 +72,33 @@
     @push('scripts')
         <script>
             document.addEventListener('DOMContentLoaded', function () {
-                const honorificPanel = document.querySelector('[data-teacher-honorific]');
-
-                if (!honorificPanel) {
-                    return;
-                }
-
-                const form = honorificPanel.closest('form');
+                const teacherPanels = document.querySelectorAll('[data-teacher-honorific]');
+                const form = teacherPanels.length ? teacherPanels[0].closest('form') : null;
                 const roleSelect = form ? form.querySelector('[data-user-role]') : null;
-                const honorificInput = honorificPanel.querySelector('input[name="honorific"]');
 
-                if (!roleSelect || !honorificInput) {
+                if (!roleSelect) {
                     return;
                 }
 
-                function syncHonorificField() {
+                function syncTeacherFields() {
                     const isTeacher = roleSelect.value === 'teacher';
 
-                    honorificPanel.classList.toggle('hidden', !isTeacher);
-                    honorificInput.disabled = !isTeacher;
-                    honorificInput.required = isTeacher;
+                    teacherPanels.forEach(function (panel) {
+                        panel.classList.toggle('hidden', !isTeacher);
+                        panel.querySelectorAll('input, select, textarea').forEach(function (field) {
+                            field.disabled = !isTeacher;
+                        });
+                    });
+
+                    const honorificInput = form.querySelector('input[name="honorific"]');
+
+                    if (honorificInput) {
+                        honorificInput.required = isTeacher;
+                    }
                 }
 
-                roleSelect.addEventListener('change', syncHonorificField);
-                syncHonorificField();
+                roleSelect.addEventListener('change', syncTeacherFields);
+                syncTeacherFields();
             });
         </script>
     @endpush

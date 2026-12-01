@@ -4,7 +4,7 @@
         <x-ui.back-button :href="route('admin.subjects.index')" label="Back to subjects" class="mb-4" />
 
         <x-ui.card title="Add Subject">
-            <form method="POST" action="{{ route('admin.subjects.store') }}" class="space-y-4">
+            <form method="POST" action="{{ route('admin.subjects.store') }}" class="space-y-4" data-page-transition>
                 @csrf
                 @include('admin.subjects._form')
             </form>

@@ -9,6 +9,7 @@ use App\Models\Announcement;
 use App\Models\Section;
 use App\Models\User;
 use Illuminate\Http\Request;
+use Illuminate\Support\Facades\DB;
 
 class AnnouncementController extends Controller
 {
@@ -30,12 +31,39 @@ class AnnouncementController extends Controller
             $query->where('title', 'like', "%{$search}%");
         }
 
-        $announcements = $query->orderByDesc('is_pinned')->orderByDesc('publish_date')->paginate(10)->withQueryString();
+        $audience = (string) $request->input('audience', '');
+        $gradeLevel = (string) $request->input('grade_level', '');
+
+        if ($audience === 'school') {
+            $query->whereNull('section_id');
+        } elseif ($audience === 'section') {
+            $query->whereNotNull('section_id');
+        }
+
+        if (in_array($gradeLevel, Section::GRADE_LEVELS, true)) {
+            $query->whereHas('section', fn ($section) => $section->where('grade_level', $gradeLevel));
+        }
+
+        $announcements = $query
+            ->with(['seenBy' => fn ($seenQuery) => $seenQuery->whereKey($user->id)])
+            ->orderByDesc('is_pinned')
+            ->orderByDesc('publish_date')
+            ->paginate(10)
+            ->withQueryString();
+
+        // The "New" flags render from this pre-visit snapshot, then the feed is
+        // recorded as seen so the highlight clears on the next visit.
+        Announcement::markSeenBy($user, $announcements->pluck('id'));
 
         return view('announcements.index', array_merge(
-            compact('announcements'),
+            compact('announcements', 'audience', 'gradeLevel'),
             $this->formContext($user),
-            ['totalAnnouncements' => $user->isAdmin() ? Announcement::count() : 0],
+            [
+                'gradeLevels' => Section::GRADE_LEVELS,
+                'totalAnnouncements' => $user->isAdmin()
+                    ? Announcement::count()
+                    : Announcement::where('author_id', $user->id)->count(),
+            ],
         ))->with($this->notificationBellData());
     }
 
@@ -70,8 +98,19 @@ class AnnouncementController extends Controller
 
         $validated = $request->validate($rules);
 
+        $postToAllHandledSections = false;
+        $handledSections = collect();
+
         if ($user->isAdmin()) {
             $validated['section_id'] = $request->input('section_id') ?: null;
+        } elseif ($request->input('section_id') === 'all') {
+            $handledSections = $user->sections()->orderBy('name')->get();
+
+            if ($handledSections->isEmpty()) {
+                return back()->withErrors(['section_id' => 'You are not assigned to any section yet.']);
+            }
+
+            $postToAllHandledSections = true;
         } else {
             $sectionId = $this->assignedSectionId($user, $request->input('section_id'));
 
@@ -86,6 +125,17 @@ class AnnouncementController extends Controller
         $validated['is_pinned'] = false;
 
         $this->storeUploadedImage($request, $validated);
+
+        if ($postToAllHandledSections) {
+            DB::transaction(function () use ($handledSections, $validated): void {
+                foreach ($handledSections as $section) {
+                    Announcement::create([...$validated, 'section_id' => $section->id]);
+                }
+            });
+
+            return $this->redirectAfterForm($request, route('announcements.index'))
+                ->with('success', 'Announcement posted to all '.$handledSections->count().' handled sections.');
+        }
 
         Announcement::create($validated);
 
@@ -104,6 +154,7 @@ class AnnouncementController extends Controller
             'announcement' => $announcement,
             'sections' => $sections,
             'allowSchoolWide' => $user->isAdmin(),
+            'allowAllSections' => false,
         ])->with($this->notificationBellData());
     }
 
@@ -129,6 +180,7 @@ class AnnouncementController extends Controller
                 'sections' => Section::orderBy('name')->get(),
                 'lockedSection' => null,
                 'allowSchoolWide' => true,
+                'allowAllSections' => false,
                 'canCreate' => true,
             ];
         }
@@ -139,6 +191,7 @@ class AnnouncementController extends Controller
             'sections' => $mySections,
             'lockedSection' => $mySections->count() === 1 ? $mySections->first() : null,
             'allowSchoolWide' => false,
+            'allowAllSections' => $mySections->count() > 1,
             'canCreate' => $mySections->isNotEmpty(),
         ];
     }
@@ -207,23 +260,32 @@ class AnnouncementController extends Controller
 
     public function destroyAll(Request $request)
     {
-        if (! $request->user()->isAdmin()) {
-            abort(403, 'Only Admin can delete all announcements.');
+        $user = $request->user();
+        $query = Announcement::query();
+
+        if (! $user->isAdmin()) {
+            $query->where('author_id', $user->id);
         }
 
-        $deleted = Announcement::count();
+        $deleted = (clone $query)->count();
 
-        Announcement::query()->delete();
+        $query->delete();
 
         ActivityLog::create([
-            'user_id' => $request->user()->id,
-            'action' => 'announcements_deleted',
-            'description' => "Deleted all {$deleted} announcement(s).",
+            'user_id' => $user->id,
+            'action' => $user->isAdmin() ? 'announcements_deleted' : 'own_announcements_deleted',
+            'description' => $user->isAdmin()
+                ? "Deleted all {$deleted} announcement(s)."
+                : "Deleted all {$deleted} announcement(s) they created.",
             'ip_address' => $request->ip(),
         ]);
 
         return redirect()->route('announcements.index')
-            ->with('success', $deleted === 0 ? 'There were no announcements to delete.' : "All {$deleted} announcement(s) deleted.");
+            ->with('success', match (true) {
+                $deleted === 0 => 'There were no announcements to delete.',
+                $user->isAdmin() => "All {$deleted} announcement(s) deleted.",
+                default => "Your {$deleted} announcement(s) were deleted.",
+            });
     }
 
     public function togglePin(Request $request, Announcement $announcement)

@@ -10,18 +10,37 @@
                            class="w-full border-0 bg-transparent px-3 py-2 text-sm text-gray-900 outline-none focus:ring-0">
                 </x-ui.form-field>
             </div>
+            <div class="min-w-[170px]">
+                <label for="announcement-audience" class="mb-1 block text-xs text-gray-500">Audience</label>
+                <select id="announcement-audience" name="audience" onchange="this.form.submit()"
+                        class="block w-full rounded-lg border border-gray-300 bg-gray-50 p-2.5 text-sm text-gray-900 focus:border-emerald-500 focus:ring-emerald-500">
+                    <option value="">All audiences</option>
+                    <option value="school" @selected($audience === 'school')>School-wide</option>
+                    <option value="section" @selected($audience === 'section')>Section only</option>
+                </select>
+            </div>
+            <div class="min-w-[170px]">
+                <label for="announcement-grade-level" class="mb-1 block text-xs text-gray-500">Grade Level</label>
+                <select id="announcement-grade-level" name="grade_level" onchange="this.form.submit()"
+                        class="block w-full rounded-lg border border-gray-300 bg-gray-50 p-2.5 text-sm text-gray-900 focus:border-emerald-500 focus:ring-emerald-500">
+                    <option value="">All grade levels</option>
+                    @foreach ($gradeLevels as $level)
+                        <option value="{{ $level }}" @selected($gradeLevel === $level)>{{ $level }}</option>
+                    @endforeach
+                </select>
+            </div>
             <x-ui.button type="submit" variant="secondary">Search</x-ui.button>
             @if ($canCreate)
                 <x-ui.button type="button" onclick="document.getElementById('add-announcement-modal').showModal()">
                     <x-ui.icon name="plus" class="h-4 w-4" /> Create Announcements
                 </x-ui.button>
             @endif
-            @if (auth()->user()->isAdmin() && $totalAnnouncements > 0)
+            @if ($totalAnnouncements > 0)
                 <x-ui.button type="button" variant="danger" onclick="document.getElementById('delete-all-announcements').showModal()">
                     <x-ui.icon name="trash" class="h-4 w-4" /> Delete All
                 </x-ui.button>
             @endif
-            @if (request('search'))
+            @if (request()->filled('search') || request()->filled('audience') || request()->filled('grade_level'))
                 <a href="{{ route('announcements.index') }}" class="text-sm text-gray-500 hover:underline">Clear</a>
             @endif
         </form>
@@ -29,10 +48,14 @@
 
     <div class="grid grid-cols-1 gap-4 sm:grid-cols-2 xl:grid-cols-3">
         @forelse ($announcements as $a)
-            @php $canManage = auth()->user()->isAdmin() || $a->author_id === auth()->id(); @endphp
+            @php
+                $canManage = auth()->user()->isAdmin() || $a->author_id === auth()->id();
+                $isNew = $a->isNewFor(auth()->user());
+            @endphp
             <article @class([
                 'flex h-full min-w-0 flex-col overflow-hidden rounded-lg border border-gray-200 bg-white shadow-sm transition hover:shadow-md',
                 'border-t-4 border-t-amber-400' => $a->is_pinned,
+                'ring-2 ring-red-200/70' => $isNew,
             ])>
                 <div class="flex flex-1 flex-col gap-3 p-4">
                     @if ($a->image_path)
@@ -40,6 +63,11 @@
                     @endif
 
                     <div class="flex flex-wrap items-center gap-1.5">
+                        @if ($isNew)
+                            <span data-announcement-new class="inline-flex items-center rounded-full bg-red-600 px-2 py-0.5 text-[11px] font-bold uppercase tracking-wide text-white">
+                                New
+                            </span>
+                        @endif
                         @if ($a->is_pinned)
                             <span class="inline-flex items-center gap-1 rounded-full bg-amber-100 px-2 py-0.5 text-[11px] font-semibold uppercase tracking-wide text-amber-800">
                                 <x-ui.icon name="pin" class="h-3 w-3" /> Pinned
@@ -110,16 +138,20 @@
         @endif
     @endforeach
 
-    @if (auth()->user()->isAdmin() && $totalAnnouncements > 0)
+    @if ($totalAnnouncements > 0)
         <x-ui.confirm-modal
             id="delete-all-announcements"
-            title="Delete all announcements?"
+            title="{{ auth()->user()->isAdmin() ? 'Delete all announcements?' : 'Delete all announcements you created?' }}"
             form-action="{{ route('announcements.destroy-all') }}"
             form-method="DELETE"
             confirm-label="Yes, delete all"
             :countdown="5"
-            warning="This permanently removes every announcement in the system, including drafts, pinned posts, and their images. This cannot be undone.">
-            All {{ $totalAnnouncements }} {{ Str::plural('announcement', $totalAnnouncements) }} will be deleted, not just the ones matching the current search.
+            warning="{{ auth()->user()->isAdmin() ? 'This permanently removes every announcement in the system, including drafts, pinned posts, and their images. This cannot be undone.' : 'This permanently removes only the announcements you created. Announcements posted by other staff stay in place.' }}">
+            @if (auth()->user()->isAdmin())
+                All {{ $totalAnnouncements }} {{ Str::plural('announcement', $totalAnnouncements) }} will be deleted, not just the ones matching the current filters.
+            @else
+                Your {{ $totalAnnouncements }} {{ Str::plural('announcement', $totalAnnouncements) }} will be deleted, not just the ones matching the current filters.
+            @endif
         </x-ui.confirm-modal>
     @endif
 

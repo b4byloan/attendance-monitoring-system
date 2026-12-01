@@ -10,7 +10,9 @@ use App\Models\Setting;
 use App\Models\Student;
 use App\Models\Subject;
 use Illuminate\Database\Eloquent\Builder;
+use Illuminate\Http\RedirectResponse;
 use Illuminate\Http\Request;
+use Illuminate\Support\Facades\DB;
 use Illuminate\Support\Facades\Password;
 use Illuminate\Support\Str;
 use Illuminate\Validation\Rule;
@@ -167,7 +169,6 @@ class StudentController extends Controller
             'last_name' => ['required', 'string', 'max:255'],
             'suffix' => ['nullable', Rule::in(Student::SUFFIXES)],
             'section_id' => ['required', 'exists:sections,id'],
-            'status' => ['required', 'in:active,inactive,transferred,graduated'],
         ]);
 
         $student->update($validated);
@@ -175,30 +176,45 @@ class StudentController extends Controller
         return redirect()->route('admin.students.show', $student)->with('success', 'Student updated.');
     }
 
-    public function toggleStatus(Student $student)
-    {
-        $student->update([
-            'status' => $student->status === 'active' ? 'inactive' : 'active',
-        ]);
-
-        return back()->with('success', 'Status updated.');
-    }
-
     public function destroy(Request $request, Student $student)
     {
-        // App-level check for a friendly message. The database itself already
-        // refuses this at the schema level (no cascade on attendance_records),
-        // so this can never actually destroy attendance history either way.
-        if ($student->attendanceRecords()->exists()) {
-            return back()->with('error', 'This student has attendance history and cannot be deleted. Deactivate instead.');
-        }
-
-        $student->delete();
+        // The StudentObserver removes the attendance records, correction
+        // requests, guardian links and portal account together with the student,
+        // so the warning on the delete dialog is exactly what happens here.
+        DB::transaction(fn () => $student->delete());
 
         // Deletes triggered from the Users screen carry a redirect_to value so
         // the admin stays on that tab instead of jumping to Manage Students.
         return $this->redirectAfterForm($request, route('admin.students.index'))
-            ->with('success', 'Student deleted.');
+            ->with('success', 'Student deleted permanently along with their account, attendance records, and related history.');
+    }
+
+    public function bulkDestroy(Request $request): RedirectResponse
+    {
+        $validated = $request->validate([
+            'ids' => ['required', 'array', 'min:1'],
+            'ids.*' => ['integer'],
+        ]);
+
+        $deleted = 0;
+
+        DB::transaction(function () use ($validated, &$deleted): void {
+            foreach (Student::whereIn('id', $validated['ids'])->get() as $student) {
+                $student->delete();
+                $deleted++;
+            }
+        });
+
+        $redirect = $this->redirectAfterForm($request, route('admin.students.index'));
+
+        if ($deleted === 0) {
+            return $redirect->with('error', 'No matching student records were selected.');
+        }
+
+        return $redirect->with(
+            'success',
+            $deleted.' student record(s) deleted permanently along with their accounts, attendance records, and related history.',
+        );
     }
 
     public function resetPassword(Student $student)

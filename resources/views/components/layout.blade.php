@@ -1,5 +1,9 @@
 @props(['title' => 'Dashboard', 'unreadCount' => 0, 'recentNotifications' => null])
 
+@php
+    $transitionLogoUrl = \App\Models\Setting::current()->school_logo_url;
+@endphp
+
 <!DOCTYPE html>
 <html lang="en" class="h-full">
 <head>
@@ -9,8 +13,75 @@
     <title>{{ $title }} - School Attendance System</title>
     @vite('resources/css/app.css')
     <script src="https://cdn.tailwindcss.com"></script>
+    <style>
+        #page-transition-overlay {
+            position: fixed;
+            inset: 0;
+            z-index: 100;
+            display: flex;
+            align-items: center;
+            justify-content: center;
+            background: rgba(255, 255, 255, 0.96);
+            opacity: 0;
+            visibility: hidden;
+            pointer-events: none;
+            transition: opacity 180ms ease, visibility 180ms ease;
+        }
+
+        #page-transition-overlay.is-active {
+            opacity: 1;
+            visibility: visible;
+            pointer-events: auto;
+        }
+
+        #page-transition-overlay .transition-logo {
+            height: 6rem;
+            width: 6rem;
+            border-radius: 9999px;
+            object-fit: cover;
+            background: #ffffff;
+            box-shadow: 0 12px 32px rgba(6, 78, 59, 0.18);
+            animation: page-transition-pulse 1.1s ease-in-out infinite;
+        }
+
+        #page-transition-overlay .transition-logo-fallback {
+            display: flex;
+            height: 6rem;
+            width: 6rem;
+            align-items: center;
+            justify-content: center;
+            border-radius: 9999px;
+            background: #ecfdf5;
+            color: #047857;
+            box-shadow: 0 12px 32px rgba(6, 78, 59, 0.18);
+            animation: page-transition-pulse 1.1s ease-in-out infinite;
+        }
+
+        @keyframes page-transition-pulse {
+            0%, 100% { transform: scale(0.94); opacity: 0.8; }
+            50% { transform: scale(1); opacity: 1; }
+        }
+
+        @media (prefers-reduced-motion: reduce) {
+            #page-transition-overlay,
+            #page-transition-overlay .transition-logo,
+            #page-transition-overlay .transition-logo-fallback {
+                animation: none;
+                transition: none;
+            }
+        }
+    </style>
 </head>
 <body class="h-full overflow-hidden bg-gray-50 text-gray-900 antialiased">
+<div id="page-transition-overlay" aria-hidden="true">
+    @if ($transitionLogoUrl)
+        <img src="{{ $transitionLogoUrl }}" alt="" class="transition-logo">
+    @else
+        <span class="transition-logo-fallback">
+            <x-ui.icon name="school" class="h-10 w-10" />
+        </span>
+    @endif
+</div>
 <x-ui.toast-container />
 <div class="flex h-screen overflow-hidden">
 
@@ -40,25 +111,25 @@
                                 ['label' => 'Dashboard', 'route' => 'admin.dashboard', 'icon' => 'dashboard'],
                             ],
                         ],
-                        'Users' => [
+                        'User' => [
                             'icon' => 'users',
                             'items' => [
                                 ['label' => 'Users', 'route' => 'admin.users.index', 'icon' => 'users'],
                             ],
                         ],
-                        'School Records' => [
+                        'Academic Setup' => [
                             'icon' => 'layers',
                             'items' => [
-                                ['label' => 'Sections', 'route' => 'admin.sections.index', 'icon' => 'layers'],
-                                ['label' => 'Subjects', 'route' => 'admin.subjects.index', 'icon' => 'scroll-text'],
+                                ['label' => 'Manage Sections', 'route' => 'admin.sections.index', 'icon' => 'layers'],
+                                ['label' => 'Manage Subjects', 'route' => 'admin.subjects.index', 'icon' => 'scroll-text'],
                             ],
                         ],
                         'Attendance' => [
                             'icon' => 'scan-line',
                             'items' => [
-                                ['label' => 'Gate Attendance', 'route' => 'scanner.index', 'icon' => 'qr-code'],
+                                ['label' => 'Gate Scans', 'route' => 'scanner.index', 'icon' => 'qr-code'],
                                 ['label' => 'Class Attendance', 'route' => 'teacher-scanner.index', 'icon' => 'camera'],
-                                ['label' => 'Reports', 'route' => 'admin.reports.index', 'icon' => 'bar-chart'],
+                                ['label' => 'Attendance Reports', 'route' => 'admin.reports.index', 'icon' => 'bar-chart'],
                             ],
                         ],
                         'Announcements' => [
@@ -112,7 +183,7 @@
                         'Attendance' => [
                             'icon' => 'scan-line',
                             'items' => [
-                                ['label' => 'Gate Attendance', 'route' => 'scanner.index', 'icon' => 'qr-code'],
+                                ['label' => 'Gate Scans', 'route' => 'scanner.index', 'icon' => 'qr-code'],
                             ],
                         ],
                     ],
@@ -197,15 +268,148 @@
 </div>
 
 <script>
-document.addEventListener('submit', function (e) {
-    const form = e.target;
-    const button = form.querySelector('button[type="submit"], button:not([type])');
-    if (button && !button.disabled) {
-        button.dataset.originalText = button.innerHTML;
-        button.disabled = true;
-        button.innerHTML = 'Please wait…';
-    }
-});
+(function () {
+    const overlay = document.getElementById('page-transition-overlay');
+    let clearTimer = null;
+
+    const hideOverlay = function () {
+        window.clearTimeout(clearTimer);
+        clearTimer = null;
+
+        if (overlay) {
+            overlay.classList.remove('is-active');
+        }
+    };
+
+    const showOverlay = function () {
+        if (!overlay) {
+            return;
+        }
+
+        overlay.classList.add('is-active');
+
+        // If the browser never unloads (cancelled navigation, a request that
+        // fails, or the user going back mid-load) drop the overlay again so
+        // the screen can never stay covered.
+        window.clearTimeout(clearTimer);
+        clearTimer = window.setTimeout(hideOverlay, 4000);
+    };
+
+    // Put back submit buttons that were disabled for a navigation that never
+    // finished, so a bfcache restore can still submit the form.
+    const restoreSubmitButtons = function () {
+        document.querySelectorAll('button[data-original-text]').forEach(function (button) {
+            button.innerHTML = button.dataset.originalText;
+            button.disabled = false;
+            delete button.dataset.originalText;
+        });
+    };
+
+    // Clears the overlay on first load, on browser back/forward restores
+    // (including the bfcache) and whenever the page is shown again.
+    window.addEventListener('pageshow', function () {
+        hideOverlay();
+        restoreSubmitButtons();
+    });
+    window.addEventListener('popstate', hideOverlay);
+    window.addEventListener('pagehide', hideOverlay);
+    document.addEventListener('DOMContentLoaded', hideOverlay);
+    document.addEventListener('visibilitychange', function () {
+        if (document.visibilityState === 'visible') {
+            hideOverlay();
+        }
+    });
+
+    // Only link clicks that move to a different page earn the overlay.
+    // Filters, tabs and pagination that stay on the same path count as minor.
+    const navigatesToAnotherPage = function (anchor) {
+        if (!anchor || anchor.target === '_blank' || anchor.hasAttribute('download')) {
+            return false;
+        }
+
+        if (anchor.dataset.noTransition !== undefined) {
+            return false;
+        }
+
+        const href = anchor.getAttribute('href');
+        if (!href || href.startsWith('#') || href.startsWith('javascript:') || href.startsWith('mailto:') || href.startsWith('tel:')) {
+            return false;
+        }
+
+        const url = new URL(anchor.href, window.location.href);
+        if (url.origin !== window.location.origin) {
+            return false;
+        }
+
+        // Downloads and exports never unload the page, so skip the overlay for them.
+        if (/\/(download|export)(\/|$)/i.test(url.pathname)) {
+            return false;
+        }
+
+        return url.pathname !== window.location.pathname;
+    };
+
+    // Forms only earn the overlay when they are a real page-level save, i.e.
+    // marked with data-page-transition. Quick actions (delete, unpin, toggle,
+    // filter, modal confirmations) leave the screen alone.
+    const isMajorFormNavigation = function (form) {
+        if (!form || form.dataset.pageTransition === undefined || form.dataset.noTransition !== undefined) {
+            return false;
+        }
+
+        const target = form.getAttribute('target');
+        if (target && target !== '' && target !== '_self') {
+            return false;
+        }
+
+        const method = (form.getAttribute('method') || 'GET').toUpperCase();
+
+        return method === 'POST' || method === 'PUT';
+    };
+
+    document.addEventListener('click', function (event) {
+        if (event.defaultPrevented || event.button !== 0 || event.metaKey || event.ctrlKey || event.shiftKey || event.altKey) {
+            return;
+        }
+
+        const anchor = event.target.closest('a');
+
+        if (!navigatesToAnotherPage(anchor)) {
+            return;
+        }
+
+        // Let the remaining handlers run first so a prevented navigation never
+        // leaves the overlay behind.
+        window.setTimeout(function () {
+            if (!event.defaultPrevented) {
+                showOverlay();
+            }
+        }, 0);
+    });
+
+    document.addEventListener('submit', function (event) {
+        const form = event.target;
+        const button = form.querySelector('button[type="submit"], button:not([type])');
+        const isGetter = (form.getAttribute('method') || 'GET').toUpperCase() === 'GET';
+
+        // Keep the anti double-submit guard for every form that navigates.
+        if (!isGetter && button && !button.disabled && form.dataset.noTransition === undefined) {
+            button.dataset.originalText = button.innerHTML;
+            button.disabled = true;
+            button.innerHTML = 'Please wait…';
+        }
+
+        if (!isMajorFormNavigation(form)) {
+            return;
+        }
+
+        window.setTimeout(function () {
+            if (!event.defaultPrevented) {
+                showOverlay();
+            }
+        }, 0);
+    });
+})();
 </script>
 @include('partials.copy-to-clipboard')
 @include('partials.input-masks')

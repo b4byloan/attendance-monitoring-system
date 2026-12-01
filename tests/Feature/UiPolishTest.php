@@ -136,3 +136,32 @@ it('shows audit log details in a modal instead of a separate page', function () 
 
     expect(Route::has('admin.audit-logs.show'))->toBeFalse();
 });
+
+it('keeps the modal close button pinned above the scrollable body', function () {
+    [$admin] = uiPolishFixture();
+
+    $html = $this->actingAs($admin)
+        ->get(route('admin.users.index', ['tab' => 'students']))
+        ->assertOk()
+        ->getContent();
+
+    $start = strpos($html, 'id="add-user-modal"');
+    expect($start)->not->toBeFalse();
+
+    $dialog = substr($html, $start, strpos($html, '</dialog>', $start) - $start);
+    $closeButton = strpos($dialog, 'aria-label="Close dialog"');
+    $scrollBody = strpos($dialog, 'min-h-0 flex-1 overflow-y-auto');
+
+    expect($dialog)->toContain('flex max-h-[90vh] flex-col')
+        ->and($dialog)->toContain('shrink-0 items-start justify-between')
+        ->and($closeButton)->not->toBeFalse()
+        ->and($scrollBody)->not->toBeFalse()
+        ->and($closeButton)->toBeLessThan($scrollBody);
+
+    // Confirm dialogs use the same pinned-header structure.
+    $this->actingAs($admin)
+        ->get(route('admin.students.index'))
+        ->assertOk()
+        ->assertSee('flex max-h-[90vh] flex-col', false)
+        ->assertSee('min-h-0 flex-1 overflow-y-auto', false);
+});

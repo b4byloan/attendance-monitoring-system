@@ -4,7 +4,7 @@
         <x-ui.back-button :href="route('admin.sections.index')" label="Back to sections" class="mb-4" />
 
         <x-ui.card title="Add Section">
-            <form method="POST" action="{{ route('admin.sections.store') }}" class="space-y-4">
+            <form method="POST" action="{{ route('admin.sections.store') }}" class="space-y-4" data-page-transition>
                 @csrf
                 @include('admin.sections._form')
 

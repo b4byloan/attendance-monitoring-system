@@ -3,9 +3,13 @@
 namespace App\Models;
 
 use App\Notifications\ResetPasswordNotification;
+use Illuminate\Database\Eloquent\Builder;
 use Illuminate\Database\Eloquent\Casts\Attribute;
 use Illuminate\Database\Eloquent\Factories\HasFactory;
 use Illuminate\Database\Eloquent\Relations\BelongsTo;
+use Illuminate\Database\Eloquent\Relations\BelongsToMany;
+use Illuminate\Database\Eloquent\Relations\HasMany;
+use Illuminate\Database\Eloquent\Relations\HasOne;
 use Illuminate\Foundation\Auth\User as Authenticatable;
 use Illuminate\Notifications\Notifiable;
 use Illuminate\Support\Carbon;
@@ -21,6 +25,7 @@ class User extends Authenticatable
         'password',
         'role',
         'is_active',
+        'photo_path',
     ];
 
     protected $hidden = [
@@ -82,6 +87,33 @@ class User extends Authenticatable
     public function student()
     {
         return $this->hasOne(Student::class);
+    }
+
+    public function emailChangeRequests(): HasMany
+    {
+        return $this->hasMany(EmailChangeRequest::class);
+    }
+
+    /**
+     * Announcements this user has opened in the announcements feed. The "New"
+     * highlight disappears once an announcement is recorded here.
+     */
+    public function seenAnnouncements(): BelongsToMany
+    {
+        return $this->belongsToMany(Announcement::class, 'announcement_user')
+            ->withPivot('seen_at')
+            ->withTimestamps();
+    }
+
+    /**
+     * The Gmail change request that is still waiting to be completed, if any.
+     */
+    public function pendingEmailChangeRequest(): HasOne
+    {
+        return $this->hasOne(EmailChangeRequest::class)->ofMany(
+            ['id' => 'MAX'],
+            fn (Builder $query) => $query->where('status', 'pending'),
+        );
     }
 
     /**

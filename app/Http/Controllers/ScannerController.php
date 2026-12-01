@@ -40,16 +40,8 @@ class ScannerController extends Controller
             'full_name' => $student->full_name,
             'lrn' => $student->lrn,
             'section' => $student->section?->name,
-            'status' => $student->status,
             'photo_url' => $student->photo_path ? asset('storage/'.$student->photo_path) : null,
         ];
-        if ($student->status !== 'active') {
-            return response()->json([
-                'found' => true,
-                'active' => false,
-                'student' => $studentInfo,
-            ]);
-        }
 
         if ($this->hasRecentScan($student->id)) {
             return response()->json([
@@ -143,7 +135,6 @@ class ScannerController extends Controller
             'qr_code' => $s->qr_code,
             'full_name' => $s->full_name,
             'section' => $s->section?->name,
-            'status' => $s->status,
         ]);
 
         return response()->json($students);
@@ -168,10 +159,6 @@ class ScannerController extends Controller
 
         if (! $student) {
             return response()->json(['status' => 'error', 'message' => 'Student not found.']);
-        }
-
-        if ($student->status !== 'active') {
-            return response()->json(['status' => 'error', 'message' => 'Student is not active.']);
         }
 
         if ($this->hasRecentScan($student->id)) {

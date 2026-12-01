@@ -19,10 +19,10 @@ function unifiedAccountFixture(): array
     return [$admin, $section];
 }
 
-it('renders one unified add-user form on every users tab', function () {
+it('renders one unified add-user form on every users tab that can create users', function () {
     [$admin] = unifiedAccountFixture();
 
-    foreach (['students', 'guardians', 'teachers', 'admin', 'guard'] as $tab) {
+    foreach (['students', 'teachers', 'admin', 'guard'] as $tab) {
         $this->actingAs($admin)
             ->get(route('admin.users.index', ['tab' => $tab]))
             ->assertOk()
@@ -30,7 +30,7 @@ it('renders one unified add-user form on every users tab', function () {
             ->assertSee('data-account-type', false)
             ->assertSee('data-account-panel="all"', false)
             ->assertSee('data-account-panel="student"', false)
-            ->assertSee('data-account-panel="guardian"', false)
+            ->assertDontSee('data-account-panel="guardian"', false)
             ->assertSee('data-account-panel="teacher admin guard"', false)
             ->assertSee('data-account-panel="teacher"', false)
             ->assertSee('value="Teacher"', false)
@@ -39,6 +39,20 @@ it('renders one unified add-user form on every users tab', function () {
             ->assertDontSee('add-student-modal', false)
             ->assertDontSee('add-guardian-modal', false);
     }
+});
+
+it('does not offer guardian creation from the guardians tab', function () {
+    [$admin] = unifiedAccountFixture();
+
+    $this->actingAs($admin)
+        ->get(route('admin.users.index', ['tab' => 'guardians']))
+        ->assertOk()
+        ->assertDontSee('add-user-modal', false)
+        ->assertDontSee('data-account-panel="guardian"', false)
+        ->assertDontSee('Add User');
+
+    expect(Route::has('admin.guardians.create'))->toBeFalse()
+        ->and(Route::has('admin.guardians.store'))->toBeFalse();
 });
 
 it('prefixes teachers created from the standalone add-user form with the default honorific', function () {
@@ -90,7 +104,7 @@ it('creates a student from the unified form', function () {
         ->and($student->qr_code)->not->toBeEmpty();
 });
 
-it('creates a guardian from the unified form with a normalized mobile number', function () {
+it('rejects guardian account creation through the unified form', function () {
     [$admin] = unifiedAccountFixture();
 
     $this->actingAs($admin)
@@ -100,16 +114,12 @@ it('creates a guardian from the unified form with a normalized mobile number', f
             'middle_name' => 'M',
             'last_name' => 'Guardian',
             'email' => 'guardian.unified@example.com',
-            'phone_number' => '0917-123-4567',
+            'phone_number' => '09171234567',
             'relationship_to_student' => 'Mother',
         ])
-        ->assertRedirect(route('admin.users.index', ['tab' => 'guardians']));
+        ->assertSessionHasErrors('account_type');
 
-    $guardian = Guardian::where('email', 'guardian.unified@example.com')->firstOrFail();
-
-    expect($guardian->phone_number)->toBe('09171234567')
-        ->and($guardian->middle_name)->toBe('M')
-        ->and($guardian->status)->toBe('active');
+    expect(Guardian::where('email', 'guardian.unified@example.com')->exists())->toBeFalse();
 });
 
 it('creates staff accounts from the unified form and assigns teacher sections', function () {
@@ -178,28 +188,35 @@ it('validates only the fields that belong to the selected account type', functio
     expect(Student::where('lrn', '123456789046')->exists())->toBeFalse();
 });
 
-it('requires a middle name when an admin manually creates a guardian record', function () {
+it('keeps guardian management working without guardian creation', function () {
     [$admin] = unifiedAccountFixture();
 
-    $guardianInput = [
+    $guardian = Guardian::create([
         'first_name' => 'Maria',
+        'middle_name' => 'M',
         'last_name' => 'Santos',
         'phone_number' => '09171234567',
-        'email' => 'manual.guardian@example.com',
-    ];
-
-    $this->actingAs($admin)
-        ->post(route('admin.guardians.store'), $guardianInput)
-        ->assertSessionHasErrors('middle_name');
-
-    $this->actingAs($admin)
-        ->post(route('admin.guardians.store'), $guardianInput + ['middle_name' => 'M'])
-        ->assertRedirect(route('admin.users.index', ['tab' => 'guardians']));
-
-    $this->assertDatabaseHas('guardians', [
-        'email' => 'manual.guardian@example.com',
-        'middle_name' => 'M',
+        'email' => 'managed.guardian@example.com',
+        'status' => 'active',
     ]);
+
+    $this->actingAs($admin)
+        ->get(route('admin.guardians.show', $guardian))
+        ->assertOk()
+        ->assertSee('Maria M Santos');
+
+    $this->actingAs($admin)
+        ->put(route('admin.guardians.update', $guardian), [
+            'first_name' => 'Maria',
+            'middle_name' => 'M',
+            'last_name' => 'Santos',
+            'phone_number' => '09171234567',
+            'email' => 'managed.guardian@example.com',
+            'relationship_to_student' => 'Mother',
+        ])
+        ->assertRedirect(route('admin.guardians.show', $guardian));
+
+    expect($guardian->fresh()->relationship_to_student)->toBe('Mother');
 });
 
 it('rejects unknown account types and invalid student data', function () {

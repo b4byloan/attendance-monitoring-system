@@ -56,9 +56,12 @@
                 @foreach ($sections as $section)
                     <option value="{{ $section->id }}" @selected(old('section_id', $announcement->section_id ?? null) == $section->id)>{{ $section->name }} only</option>
                 @endforeach
+                @if ($allowAllSections ?? false)
+                    <option value="all" @selected(old('section_id') === 'all')>To All Handled Sections ({{ $sections->count() }})</option>
+                @endif
             </select>
         </x-ui.form-field>
-        <p class="mt-1 text-xs text-gray-500">You can post to any of your assigned sections.</p>
+        <p class="mt-1 text-xs text-gray-500">You can post to any of your assigned sections, or to every section you handle at once.</p>
     </div>
 @endif
 

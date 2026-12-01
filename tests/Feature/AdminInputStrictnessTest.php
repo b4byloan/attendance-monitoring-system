@@ -1,8 +1,28 @@
 <?php
 
+use App\Models\Guardian;
 use App\Models\Section;
 use App\Models\Subject;
 use App\Models\User;
+
+it('offers fixed relationship options for guardians', function () {
+    $admin = User::factory()->create(['role' => 'admin', 'is_active' => true]);
+    $guardian = Guardian::create([
+        'first_name' => 'Maria',
+        'middle_name' => 'M',
+        'last_name' => 'Santos',
+        'phone_number' => '09171234567',
+        'status' => 'active',
+    ]);
+
+    $this->actingAs($admin)
+        ->get(route('admin.guardians.show', $guardian))
+        ->assertOk()
+        ->assertSee('name="relationship_to_student"', false)
+        ->assertSee('<option value="Mother"', false)
+        ->assertSee('<option value="Father"', false)
+        ->assertSee('<option value="Guardian"', false);
+});
 
 it('offers only grade 7 to 10 in the section form', function () {
     $admin = User::factory()->create(['role' => 'admin', 'is_active' => true]);
@@ -72,16 +92,4 @@ it('wraps the unified form password fields in a bordered group', function () {
         ->assertSee('name="password"', false)
         ->assertSee('name="password_confirmation"', false)
         ->assertSee('flex items-stretch overflow-hidden rounded-lg border bg-white', false);
-});
-
-it('offers fixed relationship options for guardians', function () {
-    $admin = User::factory()->create(['role' => 'admin', 'is_active' => true]);
-
-    $this->actingAs($admin)
-        ->get(route('admin.users.index', ['tab' => 'guardians']))
-        ->assertOk()
-        ->assertSee('name="relationship_to_student"', false)
-        ->assertSee('<option value="Mother"', false)
-        ->assertSee('<option value="Father"', false)
-        ->assertSee('<option value="Guardian"', false);
 });

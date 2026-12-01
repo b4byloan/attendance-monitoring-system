@@ -50,7 +50,10 @@
 
                 <p class="text-sm font-bold uppercase tracking-[0.16em] text-emerald-700">Welcome back</p>
                 <h2 class="mt-2 text-3xl font-bold text-emerald-950">Sign in to your account</h2>
-                <p class="mt-2 text-sm text-slate-500">Use the email and password linked to your school portal account.</p>
+                <p class="mt-2 text-sm text-slate-500">
+                    Use the email and password linked to your school portal account. Students may also sign in with their LRN,
+                    and guardians with their registered mobile number.
+                </p>
 
                 @if (session('status'))
                     <div class="mt-6 flex items-start gap-2 rounded-lg border border-emerald-200 bg-emerald-50 px-4 py-3 text-sm text-emerald-800" role="status">
@@ -69,11 +72,16 @@
                 <form method="POST" action="{{ route('login') }}" class="mt-8 space-y-5">
                     @csrf
                     <div>
-                        <label for="email" class="block text-sm font-semibold text-slate-700">Email address</label>
+                        <label for="email" class="block text-sm font-semibold text-slate-700">Email, LRN, or mobile number</label>
                         <x-auth.field icon="mail" name="email">
-                            <input id="email" type="email" name="email" value="{{ old('email') }}" required autofocus autocomplete="email"
+                            <input id="email" type="text" name="email" value="{{ old('email') }}" required autofocus
+                                   autocomplete="username" inputmode="text"
+                                   placeholder="name@email.com · 12-digit LRN · 09xxxxxxxxx"
                                    class="w-full border-0 bg-transparent px-4 py-3 text-slate-900 outline-none placeholder:text-slate-400 focus:ring-0">
                         </x-auth.field>
+                        <p class="mt-1.5 text-xs text-slate-500">
+                            Students can use their registered LRN and guardians their registered mobile number instead of the email.
+                        </p>
                     </div>
                     <div>
                         <label for="password" class="block text-sm font-semibold text-slate-700">Password</label>

@@ -53,6 +53,73 @@ it('shows linked student information in account settings', function () {
         ->assertSee($section->name);
 });
 
+it('shows linked guardians as read-only profile links in student account settings', function () {
+    $studentUser = User::factory()->create(['role' => 'student', 'is_active' => true]);
+    $section = Section::create([
+        'name' => 'Grade 7 - Rizal',
+        'grade_level' => 'Grade 7',
+        'school_year' => '2026-2027',
+    ]);
+    $student = Student::create([
+        'lrn' => '123456789096',
+        'first_name' => 'Portal',
+        'last_name' => 'Student',
+        'section_id' => $section->id,
+        'qr_code' => 'qr-portal-student-guardian-link',
+        'status' => 'active',
+        'user_id' => $studentUser->id,
+    ]);
+    $guardian = Guardian::create([
+        'first_name' => 'Linked',
+        'last_name' => 'Guardian',
+        'phone_number' => '09171234567',
+        'relationship_to_student' => 'Mother',
+        'status' => 'active',
+    ]);
+    $guardian->students()->attach($student);
+
+    $this->actingAs($studentUser)
+        ->get(route('account-settings.edit'))
+        ->assertOk()
+        ->assertSee('Linked Parents / Guardians')
+        ->assertSee('Linked Guardian')
+        ->assertSee('Mother')
+        ->assertSee(route('student.guardians.profile', $guardian), false);
+});
+
+it('shows linked students as read-only profile links in parent account settings', function () {
+    $parentUser = User::factory()->create(['role' => 'parent', 'is_active' => true]);
+    $guardian = Guardian::create([
+        'first_name' => 'Linked',
+        'last_name' => 'Guardian',
+        'phone_number' => '09171234567',
+        'email' => $parentUser->email,
+        'status' => 'active',
+        'user_id' => $parentUser->id,
+    ]);
+    $section = Section::create([
+        'name' => 'Grade 7 - Rizal',
+        'grade_level' => 'Grade 7',
+        'school_year' => '2026-2027',
+    ]);
+    $student = Student::create([
+        'lrn' => '123456789095',
+        'first_name' => 'Linked',
+        'last_name' => 'Student',
+        'section_id' => $section->id,
+        'qr_code' => 'qr-parent-account-student-link',
+        'status' => 'active',
+    ]);
+    $guardian->students()->attach($student);
+
+    $this->actingAs($parentUser)
+        ->get(route('account-settings.edit'))
+        ->assertOk()
+        ->assertSee('Linked Students')
+        ->assertSee('Linked Student')
+        ->assertSee(route('parent.students.profile', $student), false);
+});
+
 it('redirects the old student profile page to account settings', function () {
     $user = User::factory()->create(['role' => 'student', 'is_active' => true]);
 
@@ -239,4 +306,133 @@ it('enforces the stronger password policy', function () {
         ->assertSessionHasErrors('new_password');
 
     expect(Hash::check('password', $user->fresh()->password))->toBeTrue();
+});
+
+it('saves separate first, middle and last names for students in uppercase', function () {
+    $section = Section::create([
+        'name' => 'Grade 8 - Luna',
+        'grade_level' => 'Grade 8',
+        'school_year' => '2026-2027',
+    ]);
+
+    $user = User::factory()->create(['role' => 'student', 'name' => 'Old Student Name']);
+    $student = Student::create([
+        'lrn' => '123456789098',
+        'first_name' => 'Old',
+        'middle_name' => 'Student',
+        'last_name' => 'Name',
+        'suffix' => 'Jr.',
+        'section_id' => $section->id,
+        'qr_code' => 'split-name-student-qr',
+        'status' => 'active',
+        'user_id' => $user->id,
+    ]);
+
+    $this->actingAs($user)
+        ->put(route('account-settings.update'), [
+            'first_name' => 'juan',
+            'middle_name' => 'dela  cruz',
+            'last_name' => 'santos',
+        ])
+        ->assertSessionHasNoErrors();
+
+    expect($user->fresh()->name)->toBe('JUAN DELA CRUZ SANTOS Jr.')
+        ->and($student->fresh()->first_name)->toBe('JUAN')
+        ->and($student->fresh()->middle_name)->toBe('DELA CRUZ')
+        ->and($student->fresh()->last_name)->toBe('SANTOS')
+        ->and($student->fresh()->suffix)->toBe('Jr.');
+});
+
+it('saves separate first and last names for guardians and shows them in the admin table', function () {
+    $user = User::factory()->create(['role' => 'parent', 'name' => 'Old Guardian']);
+    $guardian = Guardian::create([
+        'first_name' => 'Old',
+        'middle_name' => 'G',
+        'last_name' => 'Guardian',
+        'phone_number' => '09171234567',
+        'status' => 'active',
+        'user_id' => $user->id,
+    ]);
+
+    $this->actingAs($user)
+        ->put(route('account-settings.update'), [
+            'first_name' => 'maria',
+            'middle_name' => 'clara',
+            'last_name' => 'santos',
+        ])
+        ->assertSessionHasNoErrors();
+
+    expect($user->fresh()->name)->toBe('MARIA CLARA SANTOS')
+        ->and($guardian->fresh()->first_name)->toBe('MARIA')
+        ->and($guardian->fresh()->middle_name)->toBe('CLARA')
+        ->and($guardian->fresh()->last_name)->toBe('SANTOS');
+
+    $admin = User::factory()->create(['role' => 'admin', 'is_active' => true]);
+
+    $this->actingAs($admin)
+        ->get(route('admin.users.index', ['tab' => 'guardians']))
+        ->assertOk()
+        ->assertSee('MARIA CLARA SANTOS');
+});
+
+it('shows split name inputs only for students and guardians', function () {
+    $section = Section::create([
+        'name' => 'Grade 7 - Rizal',
+        'grade_level' => 'Grade 7',
+        'school_year' => '2026-2027',
+    ]);
+
+    $studentUser = User::factory()->create(['role' => 'student', 'is_active' => true]);
+    Student::create([
+        'lrn' => '123456789099',
+        'first_name' => 'SPLIT',
+        'middle_name' => 'S',
+        'last_name' => 'STUDENT',
+        'section_id' => $section->id,
+        'qr_code' => 'split-input-student-qr',
+        'status' => 'active',
+        'user_id' => $studentUser->id,
+    ]);
+
+    $guardianUser = User::factory()->create(['role' => 'parent', 'is_active' => true]);
+    Guardian::create([
+        'first_name' => 'SPLIT',
+        'middle_name' => 'S',
+        'last_name' => 'GUARDIAN',
+        'phone_number' => '09171234568',
+        'status' => 'active',
+        'user_id' => $guardianUser->id,
+    ]);
+
+    foreach ([$studentUser, $guardianUser] as $user) {
+        $this->actingAs($user)
+            ->get(route('account-settings.edit'))
+            ->assertOk()
+            ->assertSee('name="first_name"', false)
+            ->assertSee('name="middle_name"', false)
+            ->assertSee('name="last_name"', false)
+            ->assertDontSee('name="name"', false)
+            ->assertSee('data-uppercase', false);
+    }
+
+    $admin = User::factory()->create(['role' => 'admin', 'is_active' => true]);
+
+    $this->actingAs($admin)
+        ->get(route('account-settings.edit'))
+        ->assertOk()
+        ->assertSee('name="name"', false)
+        ->assertDontSee('name="first_name"', false)
+        ->assertDontSee('name="last_name"', false);
+});
+
+it('requires both first and last name when a student uses the split fields', function () {
+    $user = User::factory()->create(['role' => 'student', 'name' => 'Only First']);
+
+    $this->actingAs($user)
+        ->put(route('account-settings.update'), ['first_name' => 'JUAN'])
+        ->assertSessionHasErrors('last_name');
+
+    $this->actingAs($user)
+        ->put(route('account-settings.update'), ['last_name' => 'SANTOS'])
+        ->assertSessionHasErrors('first_name');
 });

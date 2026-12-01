@@ -88,9 +88,9 @@ it('opens add forms in modals instead of navigating away', function () {
     $this->actingAs($admin)
         ->get(route('admin.users.index', ['tab' => 'guardians']))
         ->assertOk()
-        ->assertSee('add-user-modal', false)
+        ->assertDontSee('add-user-modal', false)
         ->assertDontSee('add-guardian-modal', false)
-        ->assertDontSee(route('admin.guardians.create'), false);
+        ->assertDontSee('Add User');
 
     $this->actingAs($admin)
         ->get(route('admin.users.index', ['tab' => 'admin']))

@@ -66,17 +66,3 @@
     </x-ui.form-field>
     @error('section_id')<p class="text-red-600 text-xs mt-1">{{ $message }}</p>@enderror
 </div>
-
-@isset($student)
-    <div>
-        <label class="block text-sm font-medium text-gray-700 mb-1">Status</label>
-        <x-ui.form-field icon="flag">
-            <select name="status"
-                    class="w-full border-0 bg-transparent px-3 py-2 text-sm text-gray-900 outline-none focus:ring-0">
-                @foreach (['active', 'inactive', 'transferred', 'graduated'] as $status)
-                    <option value="{{ $status }}" @selected(old('status', $student->status) === $status)>{{ ucfirst($status) }}</option>
-                @endforeach
-            </select>
-        </x-ui.form-field>
-    </div>
-@endisset

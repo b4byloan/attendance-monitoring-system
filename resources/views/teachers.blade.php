@@ -26,27 +26,40 @@
             </div>
 
             <div class="mt-10 grid gap-6 sm:grid-cols-2 lg:grid-cols-3">
-                @foreach ([
-                    ['Teacher Name', 'Position or Department'],
-                    ['Teacher Name', 'Position or Department'],
-                    ['Teacher Name', 'Position or Department'],
-                    ['Teacher Name', 'Position or Department'],
-                    ['Teacher Name', 'Position or Department'],
-                    ['Teacher Name', 'Position or Department'],
-                ] as $teacher)
+                @forelse ($teachers as $teacher)
                     <article class="group flex h-full flex-col overflow-hidden rounded-xl border border-slate-200 bg-white text-center shadow-sm transition hover:-translate-y-0.5 hover:border-emerald-200 hover:shadow-md">
-                        <div class="relative flex h-40 items-center justify-center bg-gradient-to-br from-emerald-100 via-slate-50 to-teal-100">
-                            <span class="flex h-20 w-20 items-center justify-center rounded-full bg-white text-emerald-700 shadow-sm ring-1 ring-emerald-100">
-                                <x-ui.icon name="users" class="h-9 w-9" />
-                            </span>
+                        <div class="relative flex h-40 items-center justify-center overflow-hidden bg-gradient-to-br from-emerald-100 via-slate-50 to-teal-100">
+                            @if ($teacher->photo_path)
+                                <img src="{{ asset('storage/'.$teacher->photo_path) }}" alt="{{ $teacher->name }}" loading="lazy"
+                                     class="h-full w-full object-cover">
+                            @else
+                                <span class="flex h-20 w-20 items-center justify-center rounded-full bg-white text-emerald-700 shadow-sm ring-1 ring-emerald-100">
+                                    <x-ui.icon name="users" class="h-9 w-9" />
+                                </span>
+                            @endif
                             <span class="absolute right-4 top-4 rounded-full bg-white/80 px-2.5 py-0.5 text-[10px] font-bold uppercase tracking-widest text-emerald-800">Faculty</span>
                         </div>
                         <div class="flex flex-1 flex-col border-t border-slate-100 px-6 py-5">
-                            <h3 class="text-lg font-bold text-emerald-950">{{ $teacher[0] }}</h3>
-                            <p class="mt-1 text-sm font-semibold text-slate-500">{{ $teacher[1] }}</p>
+                            <h3 class="text-lg font-bold text-emerald-950">{{ $teacher->name }}</h3>
+                            <p class="mt-1 text-sm font-semibold text-slate-500">
+                                {{ $teacher->subjects->pluck('name')->join(', ') ?: 'Faculty Member' }}
+                            </p>
+                            @if ($teacher->sections->isNotEmpty())
+                                <div class="mt-3 flex flex-wrap justify-center gap-1.5">
+                                    @foreach ($teacher->sections as $section)
+                                        <span class="rounded-full bg-emerald-50 px-2.5 py-0.5 text-[11px] font-medium text-emerald-800">
+                                            {{ $section->name }}
+                                        </span>
+                                    @endforeach
+                                </div>
+                            @endif
                         </div>
                     </article>
-                @endforeach
+                @empty
+                    <div class="sm:col-span-2 lg:col-span-3">
+                        <x-ui.empty-state message="No faculty members are listed yet." />
+                    </div>
+                @endforelse
             </div>
 
             <div class="mt-10 rounded-xl border border-emerald-100 bg-emerald-50 px-6 py-5 text-sm leading-7 text-emerald-900">

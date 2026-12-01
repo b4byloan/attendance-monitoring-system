@@ -71,7 +71,7 @@
 
             <div class="lg:col-span-2">
                 <x-ui.card title="Edit Subject">
-                    <form method="POST" action="{{ route('admin.subjects.update', $subject) }}" class="space-y-4">
+                    <form method="POST" action="{{ route('admin.subjects.update', $subject) }}" class="space-y-4" data-page-transition>
                         @csrf
                         @method('PUT')
 

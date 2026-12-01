@@ -43,12 +43,12 @@ function dashboardReportFixture(): array
         'qr_code' => 'dash-away-qr',
     ]);
 
-    $inactive = Student::create([
+    $alsoPresent = Student::create([
         'lrn' => '123456789603',
-        'first_name' => 'Inactive',
-        'last_name' => 'Student',
+        'first_name' => 'Also',
+        'last_name' => 'Present',
         'section_id' => $grade10->id,
-        'status' => 'inactive',
+        'status' => 'active',
         'qr_code' => 'dash-inactive-qr',
     ]);
 
@@ -60,17 +60,17 @@ function dashboardReportFixture(): array
     ]);
 
     AttendanceRecord::create([
-        'student_id' => $inactive->id,
+        'student_id' => $alsoPresent->id,
         'type' => 'check_in',
         'attendance_date' => now()->toDateString(),
         'scanned_at' => now(),
     ]);
 
-    return [$admin, $present, $away, $inactive, $grade9, $grade10];
+    return [$admin, $present, $away, $alsoPresent, $grade9, $grade10];
 }
 
-it('counts only active students in the dashboard present and absent statistics', function () {
-    [$admin, $present] = dashboardReportFixture();
+it('counts every student in the dashboard present and absent statistics', function () {
+    [$admin] = dashboardReportFixture();
 
     $this->actingAs($admin)
         ->get(route('admin.dashboard'))
@@ -78,9 +78,10 @@ it('counts only active students in the dashboard present and absent statistics',
         ->assertSee('Present Today')
         ->assertSee('Absent Today')
         ->assertSee('>3</p>', false)
-        ->assertSee('2 active')
+        ->assertSee('3 enrolled')
+        ->assertSee('>2</p>', false)
         ->assertSee('>1</p>', false)
-        ->assertSee('50% of active students')
+        ->assertSee('67% of students')
         ->assertSee('bg-indigo-100', false)
         ->assertSee('bg-green-100', false)
         ->assertSee('bg-red-100', false)

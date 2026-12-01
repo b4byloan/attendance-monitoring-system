@@ -10,12 +10,15 @@ use App\Models\Section;
 use App\Models\Setting;
 use App\Models\Student;
 use App\Models\User;
+use App\Notifications\EmailChangeCompletedNotification;
 use App\Services\OtpService;
 use Illuminate\Database\Eloquent\Builder;
 use Illuminate\Http\RedirectResponse;
 use Illuminate\Http\Request;
 use Illuminate\Pagination\LengthAwarePaginator;
+use Illuminate\Support\Facades\DB;
 use Illuminate\Support\Facades\Password;
+use Illuminate\Support\Facades\Storage;
 use Illuminate\Support\Str;
 use Illuminate\Validation\Rule;
 use Illuminate\View\View;
@@ -72,7 +75,7 @@ class UserController extends Controller
 
         if ($tab === 'students') {
             $studentsQuery = Student::query()
-                ->with('section', 'user')
+                ->with('section', 'user.pendingEmailChangeRequest')
                 ->withCount(['attendanceRecords as late_count' => fn ($q) => $q->where('is_late', true)])
                 ->when($search !== '', function ($query) use ($search): void {
                     $terms = $this->searchTerms($search);
@@ -109,7 +112,7 @@ class UserController extends Controller
             $data['lateThreshold'] = Setting::current()->lateFlagThreshold();
         } elseif ($tab === 'guardians') {
             $guardiansQuery = Guardian::query()
-                ->with('user')
+                ->with(['user.pendingEmailChangeRequest', 'students.section'])
                 ->withCount('students')
                 ->when($search !== '', function ($query) use ($search): void {
                     $terms = $this->searchTerms($search);
@@ -145,7 +148,7 @@ class UserController extends Controller
                 $roles = [$role];
             }
 
-            $usersQuery = $this->accountQuery($roles, $search)->with('sections');
+            $usersQuery = $this->accountQuery($roles, $search)->with('sections', 'pendingEmailChangeRequest');
             $this->applyAccountSorting($usersQuery, $sort, $direction);
 
             $users = $usersQuery
@@ -182,6 +185,7 @@ class UserController extends Controller
                 'string',
                 'max:50',
             ],
+            'photo' => ['nullable', 'image', 'max:5120'],
             'section_ids' => ['nullable', 'array'],
             'section_ids.*' => ['integer', 'exists:sections,id'],
         ]);
@@ -192,12 +196,13 @@ class UserController extends Controller
 
         $validated['is_active'] = true;
 
-        $user = User::create(collect($validated)->except(['section_ids', 'honorific'])->all());
+        $user = User::create(collect($validated)->except(['section_ids', 'honorific', 'photo'])->all());
 
         if (in_array($user->role, User::teachingRoles(), true)) {
             $user->sections()->sync($validated['section_ids'] ?? []);
         }
 
+        $this->storeTeacherPhoto($request, $user);
         $this->otp->send($user);
 
         return $this->redirectAfterForm($request, route('admin.users.index', ['tab' => $this->tabForRole($user->role)]))
@@ -215,10 +220,10 @@ class UserController extends Controller
         ]);
 
         $common = $request->validate([
-            'account_type' => ['required', Rule::in(['student', 'guardian', 'teacher', 'admin', 'guard'])],
+            'account_type' => ['required', Rule::in(['student', 'teacher', 'admin', 'guard'])],
             'first_name' => ['required', 'string', 'max:255'],
             'middle_name' => [
-                Rule::requiredIf(fn (): bool => in_array($request->input('account_type'), ['student', 'guardian'], true)),
+                Rule::requiredIf(fn (): bool => $request->input('account_type') === 'student'),
                 'nullable',
                 'string',
                 'max:255',
@@ -230,20 +235,19 @@ class UserController extends Controller
                 'string',
                 'max:50',
             ],
+            'photo' => ['nullable', 'image', 'max:5120'],
         ]);
 
         $type = $common['account_type'];
 
         match ($type) {
             'student' => $this->createStudentAccount($request, $common),
-            'guardian' => $this->createGuardianAccount($request, $common),
             default => $this->createStaffAccount($request, $common, $type),
         };
 
         return $this->redirectAfterForm($request, route('admin.users.index', ['tab' => $this->tabForRole($type)]))
             ->with('success', match ($type) {
                 'student' => 'Student added.',
-                'guardian' => 'Guardian added.',
                 default => 'Account created. A one-time password was emailed so the account can be verified.',
             });
     }
@@ -268,30 +272,6 @@ class UserController extends Controller
             'section_id' => $validated['section_id'],
             // Every student gets one permanent QR token that is never regenerated.
             'qr_code' => Str::random(32),
-            'status' => 'active',
-        ]);
-    }
-
-    /**
-     * @param  array<string, mixed>  $common
-     */
-    private function createGuardianAccount(Request $request, array $common): void
-    {
-        $validated = $request->validate([
-            'email' => ['nullable', 'email', 'max:255', Rule::unique('guardians', 'email')],
-            'phone_number' => ['required', 'digits:11', 'regex:/^09\d{9}$/'],
-            'relationship_to_student' => ['nullable', 'string', 'max:50'],
-            'address' => ['nullable', 'string', 'max:500'],
-        ]);
-
-        Guardian::create([
-            'first_name' => $common['first_name'],
-            'middle_name' => $common['middle_name'] ?? null,
-            'last_name' => $common['last_name'],
-            'email' => $validated['email'] ?? null,
-            'phone_number' => $validated['phone_number'],
-            'relationship_to_student' => $validated['relationship_to_student'] ?? null,
-            'address' => $validated['address'] ?? null,
             'status' => 'active',
         ]);
     }
@@ -327,6 +307,7 @@ class UserController extends Controller
             $user->sections()->sync($validated['section_ids'] ?? []);
         }
 
+        $this->storeTeacherPhoto($request, $user);
         $this->otp->send($user);
     }
 
@@ -357,6 +338,7 @@ class UserController extends Controller
             'lrn' => ['nullable', 'required_if:role,student', 'digits:12'],
             'phone_number' => ['nullable', 'required_if:role,parent', 'digits:11', 'regex:/^09\d{9}$/'],
             'relationship_to_student' => ['nullable', 'string', 'max:50'],
+            'photo' => ['nullable', 'image', 'max:5120'],
         ]);
 
         if ($user->role === 'admin' && $validated['role'] !== 'admin' && User::where('role', 'admin')->count() <= 1) {
@@ -372,8 +354,10 @@ class UserController extends Controller
         }
 
         $user->update(collect($validated)
-            ->except(['section_ids', 'lrn', 'phone_number', 'relationship_to_student'])
+            ->except(['section_ids', 'lrn', 'phone_number', 'relationship_to_student', 'photo'])
             ->all());
+
+        $this->storeTeacherPhoto($request, $user);
 
         if (in_array($user->role, User::teachingRoles(), true)) {
             $user->sections()->sync($validated['section_ids'] ?? []);
@@ -388,6 +372,25 @@ class UserController extends Controller
 
         return redirect()->route('admin.users.index', ['tab' => $this->tabForRole($user->role)])
             ->with('success', 'Account updated.');
+    }
+
+    /**
+     * Move an uploaded teacher photo onto the public disk, replacing any
+     * previous file so replaced images do not pile up in storage.
+     */
+    private function storeTeacherPhoto(Request $request, User $user): void
+    {
+        if (! $request->hasFile('photo') || ! in_array($user->role, User::teachingRoles(), true)) {
+            return;
+        }
+
+        if ($user->photo_path) {
+            Storage::disk('public')->delete($user->photo_path);
+        }
+
+        $user->update([
+            'photo_path' => $request->file('photo')->store('teachers', 'public'),
+        ]);
     }
 
     /**
@@ -464,6 +467,67 @@ class UserController extends Controller
         return back()->withErrors(['password' => __($status)]);
     }
 
+    /**
+     * Reset the Gmail an account signs in with. This is how the administration
+     * handles a Gmail change request: the new address replaces the old one,
+     * open requests are closed, and a one-time password goes to the new
+     * address so the owner verifies it on their next sign-in. Submitting the
+     * current Gmail only clears the pending request.
+     */
+    public function resetEmail(Request $request, User $user): RedirectResponse
+    {
+        $validated = $request->validate([
+            'email' => [
+                'required',
+                'string',
+                'email',
+                'max:255',
+                Rule::unique('users', 'email')->ignore($user->id),
+            ],
+        ], [], [
+            'email' => 'Gmail address',
+        ]);
+
+        $newEmail = trim($validated['email']);
+        $hadPendingRequest = $user->pendingEmailChangeRequest !== null;
+
+        if (strcasecmp($newEmail, $user->email) === 0) {
+            $this->closePendingEmailChange($user);
+            $this->otp->cancelEmailChange($user);
+
+            return back()->with('success', $hadPendingRequest
+                ? 'Pending Gmail change request for '.$user->name.' cleared. The login Gmail is unchanged.'
+                : 'The login Gmail for '.$user->name.' is unchanged.');
+        }
+
+        DB::transaction(function () use ($user, $newEmail): void {
+            $user->forceFill([
+                'email' => $newEmail,
+                'email_verified_at' => null,
+            ])->save();
+
+            $this->closePendingEmailChange($user);
+
+            $user->guardian?->update(['email' => $newEmail]);
+        });
+
+        $this->otp->cancelEmailChange($user);
+        $this->otp->send($user);
+        $user->notify(new EmailChangeCompletedNotification($newEmail, changedByAdmin: true));
+
+        return back()->with(
+            'success',
+            'Gmail for '.$user->name.' reset to '.$newEmail.'. A verification code was emailed to the new address.',
+        );
+    }
+
+    private function closePendingEmailChange(User $user): void
+    {
+        $user->emailChangeRequests()
+            ->where('status', 'pending')
+            ->update(['status' => 'cancelled', 'cancelled_at' => now()]);
+    }
+
     public function toggleStatus(User $user): RedirectResponse
     {
         if ($user->id === auth()->id()) {
@@ -493,6 +557,80 @@ class UserController extends Controller
 
         return $this->redirectAfterForm($request, route('admin.users.index', ['tab' => $this->tabForRole($user->role)]))
             ->with('success', 'Account deleted.');
+    }
+
+    public function bulkDestroy(Request $request): RedirectResponse
+    {
+        $validated = $request->validate([
+            'tab' => ['required', Rule::in(['students', 'guardians', 'admin', 'teachers', 'guard'])],
+            'ids' => ['required', 'array', 'min:1'],
+            'ids.*' => ['integer'],
+        ]);
+
+        $tab = $validated['tab'];
+        $ids = array_map('intval', $validated['ids']);
+        $deleted = 0;
+        $skipped = 0;
+        $noun = 'record';
+        $skipReason = '';
+
+        if ($tab === 'students') {
+            $noun = 'student record';
+
+            // Deleting a student also removes their portal account, attendance
+            // records, correction requests, guardian links and related history.
+            DB::transaction(function () use ($ids, &$deleted): void {
+                foreach (Student::whereIn('id', $ids)->get() as $student) {
+                    $student->delete();
+                    $deleted++;
+                }
+            });
+        } elseif ($tab === 'guardians') {
+            $noun = 'guardian record';
+            $skipReason = 'they could not be deleted.';
+
+            foreach (Guardian::whereIn('id', $ids)->get() as $guardian) {
+                $guardian->delete();
+                $deleted++;
+            }
+        } else {
+            $noun = 'account';
+            $skipReason = 'they are your own account or the last remaining Admin.';
+            $roles = $tab === 'teachers' ? User::teachingRoles() : [$tab];
+
+            foreach (User::whereIn('id', $ids)->whereIn('role', $roles)->get() as $user) {
+                if ($user->id === auth()->id()) {
+                    $skipped++;
+
+                    continue;
+                }
+
+                if ($user->role === 'admin' && User::where('role', 'admin')->count() <= 1) {
+                    $skipped++;
+
+                    continue;
+                }
+
+                $user->delete();
+                $deleted++;
+            }
+        }
+
+        $redirect = redirect()->route('admin.users.index', ['tab' => $tab]);
+
+        if ($deleted > 0) {
+            $redirect->with('success', $deleted.' '.Str::plural($noun, $deleted).' deleted.');
+        }
+
+        if ($skipped > 0) {
+            $redirect->with('error', $skipped.' '.Str::plural($noun, $skipped).' skipped because '.$skipReason);
+        }
+
+        if ($deleted === 0 && $skipped === 0) {
+            $redirect->with('error', 'No matching '.Str::plural($noun, 2).' were selected.');
+        }
+
+        return $redirect;
     }
 
     /**

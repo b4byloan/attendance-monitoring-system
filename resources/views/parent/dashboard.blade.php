@@ -14,11 +14,17 @@
     @if ($students->count() > 1)
         <div class="mb-6 flex gap-2 overflow-x-auto pb-1">
             @foreach ($students as $s)
-                <a href="{{ route('parent.students.dashboard', $s) }}"
-                   class="flex shrink-0 items-center gap-2 rounded-lg px-3 py-2 text-sm font-medium whitespace-nowrap {{ $s->id === $student->id ? 'bg-emerald-600 text-white' : 'bg-white border border-gray-300 text-gray-700' }}">
-                    <x-ui.avatar :name="$s->full_name" :photo="$s->photo_path" size="xs" />
-                    {{ $s->full_name }}
-                </a>
+                <div class="flex shrink-0 items-center overflow-hidden rounded-lg text-sm font-medium whitespace-nowrap {{ $s->id === $student->id ? 'bg-emerald-600 text-white' : 'bg-white border border-gray-300 text-gray-700' }}">
+                    <a href="{{ route('parent.students.dashboard', $s) }}" class="flex items-center gap-2 px-3 py-2">
+                        <x-ui.avatar :name="$s->full_name" :photo="$s->photo_path" size="xs" />
+                        {{ $s->full_name }}
+                    </a>
+                    <a href="{{ route('parent.students.profile', $s) }}"
+                       title="View {{ $s->full_name }}'s profile" aria-label="View {{ $s->full_name }}'s profile"
+                       class="flex h-full items-center border-l px-2 py-2 transition {{ $s->id === $student->id ? 'border-emerald-500/60 hover:bg-emerald-700' : 'border-gray-200 hover:bg-gray-50' }}">
+                        <x-ui.icon name="user" class="h-4 w-4" />
+                    </a>
+                </div>
             @endforeach
         </div>
     @endif
@@ -29,25 +35,33 @@
                 <x-ui.avatar :name="$student->full_name" :photo="$student->photo_path" size="lg" />
                 <div>
                     <h3 class="text-lg font-bold text-gray-900">{{ $student->full_name }}</h3>
-                    <p class="text-sm text-gray-500">{{ $student->section->grade_level ?? '—' }} · {{ $student->section->name ?? 'No section' }}</p>
+                    <p class="mt-1 flex flex-wrap items-center gap-1">
+                        <x-ui.badge color="blue">{{ $student->section->grade_level ?? '—' }}</x-ui.badge>
+                        <x-ui.badge color="indigo">{{ $student->section->name ?? 'No section' }}</x-ui.badge>
+                    </p>
                     <div class="mt-1 flex flex-wrap items-center gap-2">
                         <p class="text-sm text-gray-500">LRN: <span class="font-mono text-gray-700">{{ $student->lrn }}</span></p>
                         <x-ui.copy-button :value="$student->lrn" />
                     </div>
                 </div>
             </div>
-            @if ($todayCheckIn && $todayCheckOut)
-                <x-ui.badge color="green">Checked Out</x-ui.badge>
-            @elseif ($todayCheckIn)
-                <x-ui.badge color="blue">Checked In</x-ui.badge>
-            @else
-                <x-ui.badge color="gray">Not Checked In Yet</x-ui.badge>
-            @endif
-            @if ($todayCheckIn?->is_late)
-                <x-ui.badge color="amber">
-                    Late{{ $todayCheckIn->late_minutes ? ' (+'.$todayCheckIn->late_minutes.' min)' : '' }}
-                </x-ui.badge>
-            @endif
+            <div class="flex flex-wrap items-center gap-2">
+                @if ($todayCheckIn && $todayCheckOut)
+                    <x-ui.badge color="green">Checked Out</x-ui.badge>
+                @elseif ($todayCheckIn)
+                    <x-ui.badge color="blue">Checked In</x-ui.badge>
+                @else
+                    <x-ui.badge color="gray">Not Checked In Yet</x-ui.badge>
+                @endif
+                @if ($todayCheckIn?->is_late)
+                    <x-ui.badge color="amber">
+                        Late{{ $todayCheckIn->late_minutes ? ' (+'.$todayCheckIn->late_minutes.' min)' : '' }}
+                    </x-ui.badge>
+                @endif
+                <a href="{{ route('parent.students.profile', $student) }}" class="inline-flex shrink-0 items-center gap-1 text-sm text-emerald-600 hover:underline">
+                    View Profile <x-ui.icon name="arrow-right" class="h-3.5 w-3.5" />
+                </a>
+            </div>
         </div>
 
         <div class="mb-4">

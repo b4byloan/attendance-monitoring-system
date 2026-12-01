@@ -19,6 +19,7 @@ use App\Http\Controllers\Auth\NewPasswordController;
 use App\Http\Controllers\Auth\OtpController;
 use App\Http\Controllers\Auth\PasswordResetLinkController;
 use App\Http\Controllers\Auth\RegistrationController;
+use App\Http\Controllers\EmailChangeRequestController;
 use App\Http\Controllers\GuardController;
 use App\Http\Controllers\NotificationController;
 use App\Http\Controllers\ParentPortalController;
@@ -35,7 +36,7 @@ use Illuminate\Support\Facades\Route;
 Route::get('/', WelcomeController::class)->name('home');
 Route::get('/school-announcements', PublicAnnouncementController::class)->name('public-announcements.index');
 Route::get('/school-history', fn () => view('school-history', ['schoolSettings' => Setting::current()]))->name('school-history');
-Route::get('/teachers', fn () => view('teachers', ['schoolSettings' => Setting::current()]))->name('teachers');
+Route::get('/teachers', [WelcomeController::class, 'teachers'])->name('teachers');
 
 Route::get('/login', [LoginController::class, 'create'])->name('login');
 Route::get('/register', [RegistrationController::class, 'create'])->name('register');
@@ -60,9 +61,14 @@ Route::middleware('auth')->group(function () {
     Route::post('/verify-otp/cancel', [OtpController::class, 'cancel'])->name('otp.cancel');
     Route::get('/account-settings', [AccountSettingsController::class, 'edit'])->name('account-settings.edit');
     Route::put('/account-settings', [AccountSettingsController::class, 'update'])->name('account-settings.update');
+    Route::post('/account-settings/photo', [AccountSettingsController::class, 'updatePhoto'])->name('account-settings.photo.update')->middleware('throttle:10,1');
     Route::post('/account-settings/email/verify', [AccountSettingsController::class, 'verifyEmail'])->name('account-settings.email.verify')->middleware('throttle:10,1');
     Route::post('/account-settings/email/resend', [AccountSettingsController::class, 'resendEmail'])->name('account-settings.email.resend')->middleware('throttle:3,1');
     Route::delete('/account-settings/email', [AccountSettingsController::class, 'cancelEmail'])->name('account-settings.email.cancel');
+    Route::get('/account-settings/email/request', [EmailChangeRequestController::class, 'create'])->name('account-settings.email.request');
+    Route::post('/account-settings/email/request', [EmailChangeRequestController::class, 'store'])->name('account-settings.email.request.store')->middleware('throttle:5,1');
+    Route::get('/account-settings/email/change/{emailChangeRequest}', [EmailChangeRequestController::class, 'edit'])->name('account-settings.email.change');
+    Route::post('/account-settings/email/change/{emailChangeRequest}', [EmailChangeRequestController::class, 'update'])->name('account-settings.email.change.update')->middleware('throttle:5,1');
     Route::middleware('role:admin,sub_admin,guard')->prefix('scanner')->name('scanner.')->group(function () {
         Route::get('/', [ScannerController::class, 'index'])->name('index');
         Route::post('/verify', [ScannerController::class, 'verify'])->name('verify');
@@ -72,20 +78,22 @@ Route::middleware('auth')->group(function () {
 
     Route::middleware('role:admin')->prefix('admin')->name('admin.')->group(function () {
         Route::get('/dashboard', [DashboardController::class, 'index'])->name('dashboard');
+        Route::delete('/students/bulk-destroy', [StudentController::class, 'bulkDestroy'])->name('students.bulk-destroy');
         Route::resource('students', StudentController::class)->except(['edit']);
-        Route::patch('/students/{student}/toggle-status', [StudentController::class, 'toggleStatus'])->name('students.toggle-status');
         Route::patch('/students/{student}/reset-password', [StudentController::class, 'resetPassword'])->name('students.reset-password');
         Route::get('/students/{student}/qr-code/download', [QrCodeController::class, 'download'])->name('students.qr-code.download');
         Route::get('/reports', [ReportController::class, 'index'])->name('reports.index');
         Route::get('/reports/export/pdf', [ReportController::class, 'exportPdf'])->name('reports.export-pdf');
         Route::get('/reports/export/excel', [ReportController::class, 'exportExcel'])->name('reports.export-excel');
         Route::get('/reports/export/csv', [ReportController::class, 'exportCsv'])->name('reports.export-csv');
+        Route::delete('/users/bulk-destroy', [UserController::class, 'bulkDestroy'])->name('users.bulk-destroy');
         Route::resource('users', UserController::class)->except(['show']);
         Route::patch('/users/{user}/toggle-status', [UserController::class, 'toggleStatus'])->name('users.toggle-status');
         Route::patch('/users/{user}/reset-password', [UserController::class, 'resetPassword'])->name('users.reset-password');
+        Route::patch('/users/{user}/reset-email', [UserController::class, 'resetEmail'])->name('users.reset-email');
         Route::patch('/users/{user}/set-password', [UserController::class, 'setPassword'])->name('users.set-password');
         Route::post('/users/accounts', [UserController::class, 'storeAccount'])->name('users.store-account');
-        Route::resource('guardians', GuardianController::class)->except(['index', 'edit']);
+        Route::resource('guardians', GuardianController::class)->only(['show', 'update', 'destroy']);
         Route::post('/guardians/{guardian}/students', [GuardianController::class, 'linkStudent'])->name('guardians.students.link');
         Route::delete('/guardians/{guardian}/students/{student}', [GuardianController::class, 'unlinkStudent'])->name('guardians.students.unlink');
         Route::patch('/guardians/{guardian}/reset-password', [GuardianController::class, 'resetPassword'])->name('guardians.reset-password');
@@ -98,8 +106,10 @@ Route::middleware('auth')->group(function () {
         Route::delete('/backups/{filename}', [BackupController::class, 'destroy'])->name('backups.destroy');
         Route::post('/backups/{filename}/restore', [BackupController::class, 'restore'])->name('backups.restore');
         Route::get('/design-preview', [DesignPreviewController::class, 'index'])->name('design-preview');
+        Route::delete('/sections/bulk-destroy', [SectionController::class, 'bulkDestroy'])->name('sections.bulk-destroy');
         Route::resource('sections', SectionController::class)->except(['edit']);
         Route::patch('/sections/{section}/toggle-status', [SectionController::class, 'toggleStatus'])->name('sections.toggle-status');
+        Route::delete('/subjects/bulk-destroy', [SubjectController::class, 'bulkDestroy'])->name('subjects.bulk-destroy');
         Route::resource('subjects', SubjectController::class)->except(['edit']);
         Route::patch('/subjects/{subject}/toggle-status', [SubjectController::class, 'toggleStatus'])->name('subjects.toggle-status');
     });
@@ -125,6 +135,7 @@ Route::middleware('auth')->group(function () {
         Route::get('/dashboard', [ParentPortalController::class, 'index'])->name('dashboard');
         Route::get('/students/{student}/dashboard', [ParentPortalController::class, 'dashboard'])->name('students.dashboard');
         Route::get('/students/{student}/attendance', [ParentPortalController::class, 'attendance'])->name('students.attendance');
+        Route::get('/students/{student}/profile', [ParentPortalController::class, 'profile'])->name('students.profile');
         Route::get('/announcements', [ParentPortalController::class, 'announcements'])->name('announcements');
         Route::get('/link-student', [ParentPortalController::class, 'linkStudent'])->name('link-student.index');
         Route::post('/link-student', [ParentPortalController::class, 'storeLinkRequest'])->name('link-student.store');
@@ -158,6 +169,7 @@ Route::middleware('role:student')->prefix('student')->name('student.')->group(fu
     Route::get('/dashboard', [StudentPortalController::class, 'dashboard'])->name('dashboard');
     Route::get('/attendance', [StudentPortalController::class, 'attendance'])->name('attendance');
     Route::get('/announcements', [StudentPortalController::class, 'announcements'])->name('announcements');
+    Route::get('/guardians/{guardian}/profile', [StudentPortalController::class, 'guardianProfile'])->name('guardians.profile');
     Route::redirect('/profile', '/account-settings')->name('profile');
     Route::post('/link-requests/{linkRequest}/accept', [StudentPortalController::class, 'acceptLinkRequest'])->name('link-requests.accept');
     Route::post('/link-requests/{linkRequest}/deny', [StudentPortalController::class, 'denyLinkRequest'])->name('link-requests.deny');

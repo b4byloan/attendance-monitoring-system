@@ -4,7 +4,7 @@
         <x-ui.back-button :href="route('admin.users.index', ['tab' => 'students'])" label="Back to users" class="mb-4" />
 
         <x-ui.card title="Add Student">
-            <form method="POST" action="{{ route('admin.students.store') }}" class="space-y-4">
+            <form method="POST" action="{{ route('admin.students.store') }}" class="space-y-4" data-page-transition>
                 @csrf
                 @include('admin.students._form')
 

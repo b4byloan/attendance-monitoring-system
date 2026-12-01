@@ -120,6 +120,44 @@ class SectionController extends Controller
         return redirect()->route('admin.sections.index')->with('success', 'Section deleted.');
     }
 
+    public function bulkDestroy(Request $request): RedirectResponse
+    {
+        $validated = $request->validate([
+            'ids' => ['required', 'array', 'min:1'],
+            'ids.*' => ['integer'],
+        ]);
+
+        $deleted = 0;
+        $skipped = 0;
+
+        foreach (Section::whereIn('id', $validated['ids'])->withCount('students')->get() as $section) {
+            if ($section->students_count > 0) {
+                $skipped++;
+
+                continue;
+            }
+
+            $section->delete();
+            $deleted++;
+        }
+
+        $redirect = redirect()->route('admin.sections.index');
+
+        if ($deleted > 0) {
+            $redirect->with('success', $deleted.' section(s) deleted.');
+        }
+
+        if ($skipped > 0) {
+            $redirect->with('error', $skipped.' section(s) skipped because they still have students assigned. Reassign or deactivate them first.');
+        }
+
+        if ($deleted === 0 && $skipped === 0) {
+            $redirect->with('error', 'No matching sections were selected.');
+        }
+
+        return $redirect;
+    }
+
     /** @return array<string, mixed> */
     private function validateSection(Request $request, ?int $ignoreId = null): array
     {

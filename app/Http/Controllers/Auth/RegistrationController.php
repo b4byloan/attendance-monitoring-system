@@ -126,6 +126,9 @@ class RegistrationController extends Controller
             gradeLevel: $validated['grade_level'],
             middleName: $validated['middle_name'] ?? '',
             suffix: $validated['suffix'] ?? '',
+            // Admins may save an initial while the student types the full
+            // middle name (or the reverse); the first letter is the link.
+            matchMiddleNameByFirstLetter: true,
         );
 
         if (! $student) {
@@ -149,6 +152,10 @@ class RegistrationController extends Controller
         $user = DB::transaction(function () use ($validated, $student): User {
             $this->purgeReclaimableRegistrations($validated['email'], $student);
 
+            // Keep the format the student typed (initial or full middle name)
+            // so the admin dashboard shows what they registered with.
+            $this->syncRegisteredMiddleName($student, $validated['middle_name']);
+
             $user = User::create([
                 'name' => $student->full_name,
                 'email' => $validated['email'],
@@ -169,6 +176,30 @@ class RegistrationController extends Controller
 
         return redirect()->route('otp.show')
             ->with('success', 'We emailed a verification code to '.$user->email.'. Enter it below to activate your account.');
+    }
+
+    /**
+     * Once the registration matched the admin-entered record (first letter of
+     * the middle name), store the middle name in the format the student typed —
+     * an initial or the full middle name — so the admin dashboard reflects
+     * their input. Only the format is synced: when both sides already spell the
+     * same middle name, the admin's stored value (and its casing) is kept.
+     */
+    private function syncRegisteredMiddleName(Student $student, string $middleName): void
+    {
+        $formatted = preg_replace('/[^\p{L}\p{N}\s\'\-]+/u', '', trim($middleName)) ?? '';
+        $formatted = trim(preg_replace('/\s+/u', ' ', $formatted) ?? '');
+
+        $normalize = fn (?string $value): string => mb_strtoupper(
+            preg_replace('/[^\p{L}\p{N}]+/u', '', (string) $value) ?? '',
+            'UTF-8',
+        );
+
+        if ($formatted === '' || $normalize($formatted) === $normalize($student->middle_name)) {
+            return;
+        }
+
+        $student->update(['middle_name' => $formatted]);
     }
 
     /**

@@ -84,6 +84,10 @@
                                 </span>
                             </span>
 
+                            @if ($a->isNewFor($currentUser))
+                                <span data-announcement-new class="shrink-0 rounded-full bg-red-600 px-1.5 py-0.5 text-[9px] font-bold uppercase tracking-wide text-white">New</span>
+                            @endif
+
                             @if ($a->is_pinned)
                                 <x-ui.icon name="pin" class="h-3.5 w-3.5 shrink-0 text-amber-500" />
                             @endif
@@ -130,6 +134,7 @@
                          @class([
                              'scroll-mt-24 overflow-hidden rounded-xl border border-gray-200 bg-white shadow-sm',
                              'border-t-4 border-t-amber-400' => $a->is_pinned,
+                             'ring-2 ring-red-200/70' => $a->isNewFor($currentUser),
                          ])>
                     <div class="p-5 sm:p-6">
                         @if ($a->image_path)
@@ -137,6 +142,9 @@
                         @endif
 
                         <div class="flex flex-wrap items-center gap-1.5">
+                            @if ($a->isNewFor($currentUser))
+                                <span data-announcement-new class="inline-flex items-center rounded-full bg-red-600 px-2 py-0.5 text-[11px] font-bold uppercase tracking-wide text-white">New</span>
+                            @endif
                             <x-ui.badge color="{{ $a->isSchoolWide() ? 'emerald' : 'blue' }}">
                                 {{ $a->isSchoolWide() ? 'School-wide' : ($a->section->name ?? 'Section') }}
                             </x-ui.badge>

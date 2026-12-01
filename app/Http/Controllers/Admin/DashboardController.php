@@ -23,18 +23,16 @@ class DashboardController extends Controller
         $totalStudents = Student::count();
         $totalSections = Section::count();
         $totalParents = Guardian::count();
-        $activeStudents = Student::where('status', 'active')->count();
 
         $presentTodayIds = AttendanceRecord::query()
             ->where('type', 'check_in')
             ->whereDate('attendance_date', $today)
-            ->whereHas('student', fn ($query) => $query->where('status', 'active'))
             ->pluck('student_id')
             ->unique();
 
         $presentToday = $presentTodayIds->count();
-        $absentToday = max($activeStudents - $presentToday, 0);
-        $presentRate = $activeStudents > 0 ? (int) round(($presentToday / $activeStudents) * 100) : 0;
+        $absentToday = max($totalStudents - $presentToday, 0);
+        $presentRate = $totalStudents > 0 ? (int) round(($presentToday / $totalStudents) * 100) : 0;
 
         $totalAttendanceToday = AttendanceRecord::whereDate('attendance_date', $today)->count();
 
@@ -78,7 +76,6 @@ class DashboardController extends Controller
         return view('admin.dashboard', array_merge(
             compact(
                 'totalStudents',
-                'activeStudents',
                 'presentToday',
                 'absentToday',
                 'presentRate',

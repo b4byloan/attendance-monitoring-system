@@ -1,5 +1,5 @@
 <x-layout title="School Settings" :unread-count="$unreadCount" :recent-notifications="$recentNotifications">
-    <form method="POST" action="{{ route('admin.settings.update') }}" enctype="multipart/form-data" class="space-y-6" data-settings-form>
+    <form method="POST" action="{{ route('admin.settings.update') }}" enctype="multipart/form-data" class="space-y-6" data-settings-form data-page-transition>
         @csrf
         @method('PUT')
 

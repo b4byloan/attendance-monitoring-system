@@ -61,7 +61,7 @@
 
             <div class="lg:col-span-2">
                 <x-ui.card title="Edit Section">
-                    <form method="POST" action="{{ route('admin.sections.update', $section) }}" class="space-y-4">
+                    <form method="POST" action="{{ route('admin.sections.update', $section) }}" class="space-y-4" data-page-transition>
                         @csrf
                         @method('PUT')
 

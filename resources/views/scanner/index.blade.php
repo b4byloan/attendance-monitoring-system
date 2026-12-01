@@ -358,7 +358,6 @@
 
             const student = await lookupOffline(token);
             if (!student) { displayResult({ found: false }, true); return; }
-            if (student.status !== 'active') { displayResult({ found: true, active: false, student }, true); return; }
 
             const outcome = await recordOfflineAttendance(token);
             await updatePendingCount();
@@ -397,14 +396,6 @@
 
             const s = data.student;
             const lrnLine = s.lrn ? '<p class="text-sm opacity-90">LRN: ' + s.lrn + '</p>' : (isOffline ? '<p class="text-xs opacity-70">LRN available when online</p>' : '');
-
-            if (!data.active) {
-                el.innerHTML = '<div class="bg-amber-500 text-white rounded-xl p-6 text-center">' + photoOrInitial(s) +
-                    '<p class="text-2xl font-bold">' + s.full_name + '</p>' + lrnLine +
-                    '<p class="text-sm opacity-90">' + (s.section ?? '') + '</p>' +
-                    '<p class="mt-2 font-semibold">Status: ' + s.status.toUpperCase() + ' — not a valid check-in</p>' + offlineTag + '</div>';
-                return;
-            }
 
             if (data.attendance === 'recent_duplicate') {
                 el.innerHTML = '<div class="bg-gray-500 text-white rounded-xl p-6 text-center">' + photoOrInitial(s) +

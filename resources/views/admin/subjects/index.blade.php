@@ -1,4 +1,4 @@
-<x-layout title="Subject Management" :unread-count="$unreadCount" :recent-notifications="$recentNotifications">
+<x-layout title="Manage Subjects" :unread-count="$unreadCount" :recent-notifications="$recentNotifications">
 
     <x-ui.search-bar flush>
         <form method="GET" class="flex flex-wrap gap-3 items-end">
@@ -19,9 +19,17 @@
     </x-ui.search-bar>
 
     <x-ui.card>
+        <form method="POST" action="{{ route('admin.subjects.bulk-destroy') }}" id="bulk-form-subjects" data-bulk-form>
+            @csrf
+            @method('DELETE')
+            <x-ui.bulk-toolbar modal-id="bulk-delete-subjects" />
         <x-ui.table>
             <thead class="bg-gray-50 text-gray-600 text-xs uppercase">
                 <tr>
+                    <th class="w-10 px-4 py-3 text-left">
+                        <input type="checkbox" data-bulk-check-all aria-label="Select all subjects"
+                               class="h-4 w-4 rounded border-gray-300 text-emerald-600 focus:ring-emerald-500">
+                    </th>
                     <th class="px-4 py-3 text-left">#</th>
                     <th class="px-4 py-3 text-left">Subject</th>
                     <th class="px-4 py-3 text-left">Code</th>
@@ -34,6 +42,11 @@
             <tbody class="divide-y">
                 @forelse ($subjects as $subject)
                     <tr>
+                        <td class="px-4 py-3">
+                            <input type="checkbox" name="ids[]" value="{{ $subject->id }}" data-bulk-checkbox
+                                   aria-label="Select {{ $subject->name }}"
+                                   class="h-4 w-4 rounded border-gray-300 text-red-600 focus:ring-red-500">
+                        </td>
                         <td class="px-4 py-3 text-sm text-gray-500">{{ $subjects->firstItem() + $loop->index }}</td>
                         <td class="px-4 py-3 font-medium">{{ $subject->name }}</td>
                         <td class="px-4 py-3 font-mono text-xs">{{ $subject->code }}</td>
@@ -54,14 +67,25 @@
                     </tr>
                 @empty
                     <tr>
-                        <td colspan="7">
+                        <td colspan="8">
                             <x-ui.empty-state message="No subjects yet." />
                         </td>
                     </tr>
                 @endforelse
             </tbody>
         </x-ui.table>
+        </form>
     </x-ui.card>
+
+    <x-ui.confirm-modal
+        id="bulk-delete-subjects"
+        title="Delete the selected subjects?"
+        form-id="bulk-form-subjects"
+        confirm-label="Yes, delete selected"
+        :countdown="5"
+        warning="Only the rows checked on this page are deleted, and this cannot be undone. Subjects with attendance records are skipped and reported; deactivate them instead.">
+        The checked subjects will be removed permanently.
+    </x-ui.confirm-modal>
 
     <div class="mt-4">{{ $subjects->links() }}</div>
 
@@ -90,5 +114,7 @@
     <x-ui.form-modal id="add-subject-modal" title="Add Subject" action="{{ route('admin.subjects.store') }}" submit-label="Create Subject">
         @include('admin.subjects._form', ['showActions' => false])
     </x-ui.form-modal>
+
+    @include('partials.bulk-select')
 
 </x-layout>

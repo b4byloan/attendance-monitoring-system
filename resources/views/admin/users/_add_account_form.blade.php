@@ -1,7 +1,6 @@
 @php
     $accountTypes = [
         'student' => 'Student',
-        'guardian' => 'Guardian',
         'teacher' => 'Teacher',
         'admin' => 'Admin',
         'guard' => 'Guard',
@@ -56,11 +55,11 @@
             <x-ui.form-field icon="user" name="middle_name">
                 <input type="text" name="middle_name" value="{{ old('middle_name') }}" maxlength="255"
                        data-account-name="middle"
-                       data-required-for="student guardian" placeholder="Middle name or initial (e.g. Dela Cruz or D)"
+                       data-required-for="student" placeholder="Middle name or initial (e.g. Dela Cruz or D)"
                        data-uppercase="student" autocapitalize="characters"
                        class="w-full border-0 bg-transparent px-3 py-2 text-sm text-gray-900 outline-none focus:ring-0">
             </x-ui.form-field>
-            <p class="mt-1 text-xs text-gray-500">A middle name or initial is accepted. Required for students and guardians.</p>
+            <p class="mt-1 text-xs text-gray-500">A middle name or initial is accepted. Required for students.</p>
             @error('middle_name')<p class="text-red-600 text-xs mt-1">{{ $message }}</p>@enderror
         </div>
 
@@ -104,55 +103,6 @@
             @error('section_id')<p class="text-red-600 text-xs mt-1">{{ $message }}</p>@enderror
         </div>
     </div>
-    <div data-account-panel="guardian" class="mt-4 space-y-4 rounded-lg border border-gray-200 p-4">
-        <p class="text-sm font-semibold text-gray-700">Guardian details</p>
-        <div class="grid grid-cols-1 gap-4 sm:grid-cols-2">
-            <div>
-                <label class="block text-sm font-medium text-gray-700 mb-1">Email <span class="text-xs text-gray-500">(optional)</span></label>
-                <x-ui.form-field icon="mail" name="email">
-                    <input type="email" name="email" value="{{ old('email') }}" maxlength="255"
-                           class="w-full border-0 bg-transparent px-3 py-2 text-sm text-gray-900 outline-none focus:ring-0">
-                </x-ui.form-field>
-                @error('email')<p class="text-red-600 text-xs mt-1">{{ $message }}</p>@enderror
-            </div>
-            <div>
-                <label class="block text-sm font-medium text-gray-700 mb-1">Mobile Number</label>
-                <x-ui.form-field icon="phone" name="phone_number">
-                    <input type="tel" name="phone_number" value="{{ old('phone_number') }}" placeholder="09XXXXXXXXX" inputmode="numeric"
-                           pattern="09[0-9]{9}" maxlength="11" title="Enter an 11-digit mobile number starting with 09"
-                           data-digits-only data-phone-number data-max-digits="11" data-required-for="guardian"
-                           class="w-full border-0 bg-transparent px-3 py-2 text-sm text-gray-900 outline-none focus:ring-0">
-                </x-ui.form-field>
-                @error('phone_number')<p class="text-red-600 text-xs mt-1">{{ $message }}</p>@enderror
-                <p class="mt-1 text-xs text-gray-500">11 digits, starting with 09.</p>
-            </div>
-        </div>
-        <div>
-            <label class="block text-sm font-medium text-gray-700 mb-1">Relationship to Student</label>
-            <x-ui.form-field icon="users">
-                @php $currentRelationship = old('relationship_to_student'); @endphp
-                <select name="relationship_to_student"
-                        class="w-full border-0 bg-transparent px-3 py-2 text-sm text-gray-900 outline-none focus:ring-0">
-                    <option value="">— Select relationship —</option>
-                    @if ($currentRelationship !== null && $currentRelationship !== '' && ! in_array($currentRelationship, \App\Models\Guardian::RELATIONSHIPS, true))
-                        <option value="{{ $currentRelationship }}" selected>{{ $currentRelationship }} (current)</option>
-                    @endif
-                    @foreach (\App\Models\Guardian::RELATIONSHIPS as $relationshipOption)
-                        <option value="{{ $relationshipOption }}" @selected($currentRelationship === $relationshipOption)>{{ $relationshipOption }}</option>
-                    @endforeach
-                </select>
-            </x-ui.form-field>
-        </div>
-        <div>
-            <label class="block text-sm font-medium text-gray-700 mb-1">Address</label>
-            <x-ui.form-field icon="pin">
-                <textarea name="address" rows="2" maxlength="500"
-                          class="max-h-32 w-full resize-y overflow-y-auto border-0 bg-transparent px-3 py-2 text-sm text-gray-900 outline-none focus:ring-0">{{ old('address') }}</textarea>
-            </x-ui.form-field>
-        </div>
-    </div>
-
-
     <div data-account-panel="teacher admin guard" class="mt-4 space-y-4 rounded-lg border border-gray-200 p-4">
         <p class="text-sm font-semibold text-gray-700">Login Credentials</p>
         <div>
@@ -191,6 +141,13 @@
             </x-ui.form-field>
             <p class="mt-1 text-xs text-gray-500">This will appear before the teacher's name.</p>
             @error('honorific')<p class="text-red-600 text-xs mt-1">{{ $message }}</p>@enderror
+        </div>
+        <div class="mb-4">
+            <label class="block text-sm font-medium text-gray-700 mb-1">Teacher Photo <span class="text-xs text-gray-500">(optional)</span></label>
+            <input type="file" name="photo" accept="image/*" data-photo-upload
+                   class="w-full rounded-lg border border-gray-300 px-3 py-2 text-sm text-gray-700 file:mr-3 file:rounded-md file:border-0 file:bg-emerald-50 file:px-3 file:py-1.5 file:text-sm file:font-medium file:text-emerald-700">
+            <p class="mt-1 text-xs text-gray-500">JPG, PNG, or WebP up to 5 MB. Shown on the public Teachers page.</p>
+            @error('photo')<p class="text-red-600 text-xs mt-1">{{ $message }}</p>@enderror
         </div>
         <p class="mb-2 text-sm font-semibold text-gray-700">Assigned Sections (Teachers)</p>
         @if ($sections->isEmpty())
@@ -241,7 +198,7 @@
                 document.querySelectorAll('[data-account-form]').forEach(function (form) {
                     const typeSelect = form.querySelector('[data-account-type]');
                     const preview = form.querySelector('[data-account-preview]');
-                    const labels = { student: 'Student', guardian: 'Guardian', teacher: 'Teacher', admin: 'Admin', guard: 'Guard' };
+                    const labels = { student: 'Student', teacher: 'Teacher', admin: 'Admin', guard: 'Guard' };
 
                     if (! typeSelect) {
                         return;

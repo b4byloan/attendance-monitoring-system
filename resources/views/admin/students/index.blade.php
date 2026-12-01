@@ -19,9 +19,17 @@
     </x-ui.search-bar>
 
     <x-ui.card>
+        <form method="POST" action="{{ route('admin.students.bulk-destroy') }}" id="bulk-form-students-manage" data-bulk-form>
+            @csrf
+            @method('DELETE')
+            <x-ui.bulk-toolbar modal-id="bulk-delete-students-manage" />
         <x-ui.table>
             <thead class="bg-gray-50 text-gray-600 text-xs uppercase">
                 <tr>
+                    <th class="w-10 px-4 py-3 text-left">
+                        <input type="checkbox" data-bulk-check-all aria-label="Select all students"
+                               class="h-4 w-4 rounded border-gray-300 text-emerald-600 focus:ring-emerald-500">
+                    </th>
                     <th class="px-4 py-3 text-left">#</th>
                     <x-ui.sortable-th column="lrn" label="LRN" />
                     <x-ui.sortable-th column="name" label="Name" />
@@ -34,6 +42,11 @@
             <tbody class="divide-y">
                 @forelse ($students as $student)
                     <tr>
+                        <td class="px-4 py-3">
+                            <input type="checkbox" name="ids[]" value="{{ $student->id }}" data-bulk-checkbox
+                                   aria-label="Select {{ $student->full_name }}"
+                                   class="h-4 w-4 rounded border-gray-300 text-red-600 focus:ring-red-500">
+                        </td>
                         <td class="px-4 py-3 text-sm text-gray-500">{{ $students->firstItem() + $loop->index }}</td>
                         <td class="px-4 py-3">
                             <span class="flex items-center gap-2">
@@ -42,7 +55,17 @@
                             </span>
                         </td>
                         <td class="px-4 py-3">{{ $student->full_name }}</td>
-                        <td class="px-4 py-3"><x-ui.optional-value :value="$student->section->name ?? null" /></td>
+                        <td class="px-4 py-3">
+                            @if ($student->section)
+                                <a href="{{ route('admin.sections.show', $student->section) }}"
+                                   title="View section {{ $student->section->name }}"
+                                   class="inline-flex items-center rounded-sm bg-indigo-100 px-2.5 py-0.5 text-xs font-medium text-indigo-800 transition hover:bg-indigo-200 hover:underline focus:outline-none focus:ring-2 focus:ring-indigo-400">
+                                    {{ $student->section->name }}
+                                </a>
+                            @else
+                                <x-ui.optional-value />
+                            @endif
+                        </td>
                         <td class="px-4 py-3">
                             @if ($student->user?->email)
                                 <span class="flex flex-wrap items-center gap-2">
@@ -67,9 +90,6 @@
                             <div class="flex flex-wrap items-center gap-x-3 gap-y-1">
                                 <a href="{{ route('admin.students.show', $student) }}" class="whitespace-nowrap text-emerald-600 hover:underline">View/Edit</a>
                                 <button type="button" onclick="document.getElementById('qr-modal-{{ $student->id }}').showModal()" class="whitespace-nowrap text-purple-600 hover:underline">QR</button>
-                                <button type="button" onclick="document.getElementById('status-modal-{{ $student->id }}').showModal()" class="whitespace-nowrap text-amber-600 hover:underline">
-                                    {{ $student->status === 'active' ? 'Deactivate' : 'Activate' }}
-                                </button>
                                 <button type="button" onclick="document.getElementById('delete-modal-{{ $student->id }}').showModal()" class="whitespace-nowrap text-red-600 hover:underline">
                                     Delete
                                 </button>
@@ -78,14 +98,25 @@
                     </tr>
                 @empty
                     <tr>
-                        <td colspan="7">
+                        <td colspan="8">
                             <x-ui.empty-state message="No students yet." />
                         </td>
                     </tr>
                 @endforelse
             </tbody>
         </x-ui.table>
+        </form>
     </x-ui.card>
+
+    <x-ui.confirm-modal
+        id="bulk-delete-students-manage"
+        title="Delete the selected student records?"
+        form-id="bulk-form-students-manage"
+        confirm-label="Yes, delete selected"
+        :countdown="5"
+        warning="Every checked student is deleted permanently together with their portal account, QR and track records, gate and class attendance records, correction requests, guardian links, and related history. This cannot be undone.">
+        The checked student records and everything attached to them will be erased from the system.
+    </x-ui.confirm-modal>
 
     <div class="mt-4">{{ $students->links() }}</div>
 
@@ -96,28 +127,22 @@
             :data-uri="$student->qrCodeDataUri(240)" />
 
         <x-ui.confirm-modal
-            id="status-modal-{{ $student->id }}"
-            title="{{ $student->status === 'active' ? 'Deactivate' : 'Activate' }} {{ $student->full_name }}?"
-            form-action="{{ route('admin.students.toggle-status', $student) }}"
-            form-method="PATCH"
-            confirm-label="{{ $student->status === 'active' ? 'Yes, deactivate' : 'Yes, activate' }}"
-            warning="{{ $student->status === 'active' ? 'The student is skipped by the scanner until reactivated.' : 'The student becomes scannable again immediately.' }}">
-            This changes the student's status right away.
-        </x-ui.confirm-modal>
-
-        <x-ui.confirm-modal
             id="delete-modal-{{ $student->id }}"
-            title="Delete {{ $student->full_name }}?"
+            title="Delete {{ $student->full_name }} permanently?"
             form-action="{{ route('admin.students.destroy', $student) }}"
             form-method="DELETE"
-            confirm-label="Yes, delete"
-            :countdown="5">
-            This only works if this student has no attendance history. Otherwise, deactivating them is the correct option instead.
+            confirm-label="Yes, delete permanently"
+            :countdown="5"
+            warning="Deleting this student permanently removes their portal account, QR and track records, gate and class attendance records, correction requests, guardian links, and all related history. This cannot be undone.">
+            <strong>{{ $student->full_name }}</strong> (LRN {{ $student->lrn }}) and every record attached to them will be erased from the system.
+            Print or export the attendance history first if you still need a copy.
         </x-ui.confirm-modal>
     @endforeach
 
     <x-ui.form-modal id="add-student-modal" title="Add Student" action="{{ route('admin.students.store') }}" submit-label="Save Student">
         @include('admin.students._form')
     </x-ui.form-modal>
+
+    @include('partials.bulk-select')
 
 </x-layout>

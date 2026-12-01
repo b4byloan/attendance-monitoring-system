@@ -57,17 +57,8 @@ class TeacherScannerController extends Controller
             'full_name' => $student->full_name,
             'lrn' => $student->lrn,
             'section' => $student->section?->name,
-            'status' => $student->status,
             'photo_url' => $student->photo_path ? asset('storage/'.$student->photo_path) : null,
         ];
-
-        if ($student->status !== 'active') {
-            return response()->json([
-                'found' => true,
-                'active' => false,
-                'student' => $studentInfo,
-            ]);
-        }
 
         if (! $this->canAccessStudent($user, $student)) {
             return response()->json([

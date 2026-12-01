@@ -5,6 +5,7 @@ namespace App\Http\Controllers;
 use App\Http\Controllers\Concerns\LoadsNotificationBell;
 use App\Models\Announcement;
 use App\Models\AttendanceRecord;
+use App\Models\Guardian;
 use App\Models\GuardianLinkRequest;
 use App\Models\Setting;
 use App\Models\Student;
@@ -14,6 +15,7 @@ use App\Services\SubjectAttendanceService;
 use Illuminate\Database\Eloquent\Builder;
 use Illuminate\Http\Request;
 use Illuminate\Support\Facades\DB;
+use Illuminate\View\View;
 
 class StudentPortalController extends Controller
 {
@@ -46,7 +48,10 @@ class StudentPortalController extends Controller
             'todayCheckOut' => $todayCheckOut,
             'recent' => $recent,
             'qrDataUri' => $qrCode->dataUri($student->qr_code),
-            'announcements' => $this->visibleAnnouncements($student)->limit(4)->get(),
+            'announcements' => $this->visibleAnnouncements($student)
+                ->with(['seenBy' => fn ($query) => $query->whereKey($request->user()->id)])
+                ->limit(4)
+                ->get(),
             'pendingLinkRequests' => GuardianLinkRequest::query()
                 ->where('student_id', $student->id)
                 ->where('status', 'pending')
@@ -63,8 +68,11 @@ class StudentPortalController extends Controller
         }
 
         $announcements = $this->visibleAnnouncements($student)
+            ->with(['seenBy' => fn ($query) => $query->whereKey($request->user()->id)])
             ->paginate(9)
             ->withQueryString();
+
+        Announcement::markSeenBy($request->user(), $announcements->pluck('id'));
 
         return view('student.announcements', [
             'student' => $student,
@@ -105,6 +113,16 @@ class StudentPortalController extends Controller
             'subjectRows' => $subjectAttendance['rows'],
             'subjectSessions' => $subjectAttendance['sessions'],
         ])->with($this->notificationBellData());
+    }
+
+    public function guardianProfile(Request $request, Guardian $guardian): View
+    {
+        $student = $request->user()->student;
+
+        abort_unless($student && $student->guardians()->whereKey($guardian->getKey())->exists(), 404);
+
+        return view('student.guardian-profile', compact('guardian'))
+            ->with($this->notificationBellData());
     }
 
     public function acceptLinkRequest(Request $request, GuardianLinkRequest $linkRequest)

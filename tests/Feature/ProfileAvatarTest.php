@@ -111,7 +111,7 @@ it('shows the avatar on the view and edit pages', function () {
     $this->actingAs($admin)->get(route('account-settings.edit'))->assertOk()->assertSee('aria-label="Ada Admin"', false);
 });
 
-it('does not expose any profile photo upload controls', function () {
+it('does not expose profile photo upload controls outside teacher management', function () {
     [$admin] = avatarFixture();
 
     $response = $this->actingAs($admin)->get(route('account-settings.edit'))->assertOk();
@@ -119,11 +119,6 @@ it('does not expose any profile photo upload controls', function () {
     $response->assertDontSee('name="photo"', false)
         ->assertDontSee('name="remove_photo"', false)
         ->assertDontSee('type="file"', false);
-
-    $this->actingAs($admin)
-        ->get(route('admin.users.index', ['tab' => 'students']))
-        ->assertOk()
-        ->assertDontSee('name="photo"', false);
 
     $this->actingAs($admin)
         ->get(route('admin.sections.index'))

@@ -366,3 +366,87 @@ it('prevents another student from answering someone else\'s link request', funct
 
     expect($linkRequest->fresh()->status)->toBe('pending');
 });
+
+it('suggests the full middle name when a link request fails after a middle initial', function () {
+    [$section, $student, $studentUser, $guardian, $guardianUser] = linkRequestFixture();
+
+    $this->actingAs($guardianUser)
+        ->post(route('parent.link-student.store'), [
+            'lrn' => $student->lrn,
+            'first_name' => 'Pedro',
+            'middle_name' => 'P.',
+            'last_name' => 'Cruz',
+            'grade_level' => 'Grade 10',
+            'section_id' => $section->id,
+        ])
+        ->assertSessionHasErrors('lrn')
+        ->assertSessionHas(
+            'link_middle_name_hint',
+            'The details did not match a student record. Try entering the full middle name of your children.',
+        );
+
+    $this->assertDatabaseCount('guardian_link_requests', 0);
+});
+
+it('suggests the middle initial when a link request fails after a full middle name', function () {
+    [$section, $student, $studentUser, $guardian, $guardianUser] = linkRequestFixture();
+
+    $this->actingAs($guardianUser)
+        ->post(route('parent.link-student.store'), [
+            'lrn' => $student->lrn,
+            'first_name' => 'Pedro',
+            'middle_name' => 'Dela Cruz',
+            'last_name' => 'Cruz',
+            'grade_level' => 'Grade 10',
+            'section_id' => $section->id,
+        ])
+        ->assertSessionHasErrors('lrn')
+        ->assertSessionHas(
+            'link_middle_name_hint',
+            'The details did not match a student record. Try only inputting the initial of your children.',
+        );
+
+    $this->assertDatabaseCount('guardian_link_requests', 0);
+});
+
+it('shows the middle name hint above the linking form without changing its layout', function () {
+    [$section, $student, $studentUser, $guardian, $guardianUser] = linkRequestFixture();
+
+    $this->actingAs($guardianUser)
+        ->from(route('parent.link-student.index'))
+        ->post(route('parent.link-student.store'), [
+            'lrn' => $student->lrn,
+            'first_name' => 'Pedro',
+            'middle_name' => 'D.',
+            'last_name' => 'Cruz',
+            'grade_level' => 'Grade 10',
+            'section_id' => $section->id,
+        ])
+        ->assertRedirect(route('parent.link-student.index'));
+
+    $this->actingAs($guardianUser)
+        ->get(route('parent.link-student.index'))
+        ->assertOk()
+        ->assertSee('Try entering the full middle name of your children.')
+        ->assertSee('data-link-middle-name-hint', false)
+        ->assertSee('role="alert"', false)
+        ->assertSee('data-uppercase', false)
+        ->assertSee('sm:grid-cols-2', false);
+});
+
+it('does not show a middle name hint when the failure is not a record mismatch', function () {
+    [$section, $student, $studentUser, $guardian, $guardianUser] = linkRequestFixture();
+    $student->update(['user_id' => null]);
+
+    $this->actingAs($guardianUser)
+        ->post(route('parent.link-student.store'), [
+            'lrn' => $student->lrn,
+            'first_name' => 'Juan',
+            'middle_name' => 'Dela',
+            'last_name' => 'Cruz',
+            'grade_level' => 'Grade 10',
+            'section_id' => $section->id,
+        ])
+        ->assertSessionHasErrors('lrn')
+        ->assertSessionMissing('link_middle_name_hint');
+});

@@ -19,9 +19,17 @@
     </x-ui.search-bar>
 
     <x-ui.card>
+        <form method="POST" action="{{ route('admin.sections.bulk-destroy') }}" id="bulk-form-sections" data-bulk-form>
+            @csrf
+            @method('DELETE')
+            <x-ui.bulk-toolbar modal-id="bulk-delete-sections" />
         <x-ui.table>
             <thead class="bg-gray-50 text-gray-600 text-xs uppercase">
                 <tr>
+                    <th class="w-10 px-4 py-3 text-left">
+                        <input type="checkbox" data-bulk-check-all aria-label="Select all sections"
+                               class="h-4 w-4 rounded border-gray-300 text-emerald-600 focus:ring-emerald-500">
+                    </th>
                     <th class="px-4 py-3 text-left">#</th>
                     <th class="px-4 py-3 text-left">Name</th>
                     <th class="px-4 py-3 text-left">Grade Level</th>
@@ -35,18 +43,23 @@
             <tbody class="divide-y">
                 @forelse ($sections as $section)
                     <tr>
+                        <td class="px-4 py-3">
+                            <input type="checkbox" name="ids[]" value="{{ $section->id }}" data-bulk-checkbox
+                                   aria-label="Select {{ $section->name }}"
+                                   class="h-4 w-4 rounded border-gray-300 text-red-600 focus:ring-red-500">
+                        </td>
                         <td class="px-4 py-3 text-sm text-gray-500">{{ $sections->firstItem() + $loop->index }}</td>
                         <td class="px-4 py-3 font-medium">{{ $section->name }}</td>
                         <td class="px-4 py-3">{{ $section->grade_level }}</td>
                         <td class="px-4 py-3">{{ $section->school_year }}</td>
                         <td class="px-4 py-3 max-w-md text-wrap text-slate-800">
-                            <div class="flex flex-wrap items-center gap-y-1">
+                            <div class="flex flex-wrap items-center gap-1.5">
                                 @forelse ($section->teachers as $teacher)
-                                    <span>{{ $teacher->name }}</span>
-
-                                    @if (! $loop->last)
-                                        <span class="mx-2 px-1.5 py-0.5 text-xs font-bold text-emerald-700" aria-hidden="true">::</span>
-                                    @endif
+                                    <a href="{{ route('admin.users.edit', $teacher) }}"
+                                       title="View teacher {{ $teacher->name }}"
+                                       class="inline-flex items-center rounded-sm bg-indigo-100 px-2.5 py-0.5 text-xs font-medium text-indigo-800 transition hover:bg-indigo-200 hover:underline focus:outline-none focus:ring-2 focus:ring-indigo-400">
+                                        {{ $teacher->name }}
+                                    </a>
                                 @empty
                                     <x-ui.optional-value fallback="Unassigned" />
                                 @endforelse
@@ -67,14 +80,25 @@
                     </tr>
                 @empty
                     <tr>
-                        <td colspan="8">
+                        <td colspan="9">
                             <x-ui.empty-state message="No sections yet." />
                         </td>
                     </tr>
                 @endforelse
             </tbody>
         </x-ui.table>
+        </form>
     </x-ui.card>
+
+    <x-ui.confirm-modal
+        id="bulk-delete-sections"
+        title="Delete the selected sections?"
+        form-id="bulk-form-sections"
+        confirm-label="Yes, delete selected"
+        :countdown="5"
+        warning="Only the rows checked on this page are deleted, and this cannot be undone. Sections that still have students assigned are skipped and reported.">
+        The checked sections will be removed permanently.
+    </x-ui.confirm-modal>
 
     <div class="mt-4">{{ $sections->links() }}</div>
 
@@ -93,6 +117,8 @@
     <x-ui.form-modal id="add-section-modal" title="Add Section" action="{{ route('admin.sections.store') }}" submit-label="Save Section">
         @include('admin.sections._form')
     </x-ui.form-modal>
+
+    @include('partials.bulk-select')
 
 </x-layout>
 

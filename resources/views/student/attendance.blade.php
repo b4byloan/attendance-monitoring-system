@@ -46,6 +46,7 @@
                 <tr>
                     <th class="px-4 py-3 text-left">Date</th>
                     <th class="px-4 py-3 text-left">Subject</th>
+                    <th class="px-4 py-3 text-left">Teacher</th>
                     <th class="px-4 py-3 text-left">Status</th>
                     <th class="px-4 py-3 text-left">Time</th>
                 </tr>
@@ -56,12 +57,29 @@
                         <td class="px-4 py-3 whitespace-nowrap">{{ $row['date']->format('M j, Y') }}</td>
                         <td class="px-4 py-3">{{ $row['subject']->name ?? 'Subject removed' }}</td>
                         <td class="px-4 py-3">
+                            @php
+                                $rowTeachers = collect(explode(',', (string) ($row['teachers'] ?? '')))
+                                    ->map(fn ($teacherName) => trim($teacherName))
+                                    ->filter()
+                                    ->values();
+                            @endphp
+                            @if ($rowTeachers->isEmpty())
+                                <x-ui.optional-value />
+                            @else
+                                <div class="flex flex-wrap gap-1.5">
+                                    @foreach ($rowTeachers as $teacherName)
+                                        <x-ui.badge color="indigo">{{ $teacherName }}</x-ui.badge>
+                                    @endforeach
+                                </div>
+                            @endif
+                        </td>
+                        <td class="px-4 py-3">
                             <x-ui.badge color="{{ $row['present'] ? 'green' : 'red' }}">{{ $row['present'] ? 'Present' : 'Away' }}</x-ui.badge>
                         </td>
                         <td class="px-4 py-3 whitespace-nowrap text-gray-500">{{ $row['time']?->format('h:i A') ?? '—' }}</td>
                     </tr>
                 @empty
-                    <tr><td colspan="4"><x-ui.empty-state message="No class sessions recorded for this period." /></td></tr>
+                    <tr><td colspan="5"><x-ui.empty-state message="No class sessions recorded for this period." /></td></tr>
                 @endforelse
             </tbody>
         </x-ui.table>

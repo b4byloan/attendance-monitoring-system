@@ -208,7 +208,7 @@ it('requires a middle name or initial for student accounts in the unified add-us
 
     $html = $response->getContent();
 
-    expect(preg_match('/name="middle_name"[^>]*data-required-for="student guardian"/', $html))->toBe(1);
+    expect(preg_match('/name="middle_name"[^>]*data-required-for="student"/', $html))->toBe(1);
 
     $this->actingAs($admin)
         ->post(route('admin.users.store-account'), [
@@ -235,4 +235,101 @@ it('requires a middle name or initial for student accounts in the unified add-us
         'lrn' => '123456789704',
         'middle_name' => 'H',
     ]);
+});
+it('accepts a full middle name when the admin saved only a middle initial', function () {
+    Notification::fake();
+
+    [$admin, $section] = studentNameFixture();
+
+    $student = Student::create([
+        'lrn' => '123456789707',
+        'first_name' => 'JUAN',
+        'middle_name' => 'D',
+        'last_name' => 'SANTOS',
+        'section_id' => $section->id,
+        'qr_code' => 'qr-admin-initial-middle',
+        'status' => 'active',
+    ]);
+
+    $this->post('/register/student', [
+        'lrn' => '123456789707',
+        'first_name' => 'JUAN',
+        'middle_name' => 'DELA CRUZ',
+        'last_name' => 'SANTOS',
+        'grade_level' => 'Grade 10',
+        'section_id' => $section->id,
+        'email' => 'admin.initial.middle@example.com',
+        'password' => 'Password123!',
+        'password_confirmation' => 'Password123!',
+    ])->assertRedirect(route('otp.show'));
+
+    expect($student->fresh()->middle_name)->toBe('DELA CRUZ')
+        ->and(User::where('email', 'admin.initial.middle@example.com')->value('name'))->toBe('JUAN DELA CRUZ SANTOS');
+
+    $this->actingAs($admin)
+        ->get(route('admin.users.index', ['tab' => 'students']))
+        ->assertOk()
+        ->assertSee('JUAN DELA CRUZ SANTOS');
+});
+
+it('stores the middle initial the student typed when the admin saved the full middle name', function () {
+    Notification::fake();
+
+    [, $section] = studentNameFixture();
+
+    $student = Student::create([
+        'lrn' => '123456789708',
+        'first_name' => 'JUAN',
+        'middle_name' => 'DELA CRUZ',
+        'last_name' => 'SANTOS',
+        'section_id' => $section->id,
+        'qr_code' => 'qr-admin-full-middle',
+        'status' => 'active',
+    ]);
+
+    $this->post('/register/student', [
+        'lrn' => '123456789708',
+        'first_name' => 'JUAN',
+        'middle_name' => 'D.',
+        'last_name' => 'SANTOS',
+        'grade_level' => 'Grade 10',
+        'section_id' => $section->id,
+        'email' => 'student.initial.middle@example.com',
+        'password' => 'Password123!',
+        'password_confirmation' => 'Password123!',
+    ])->assertRedirect(route('otp.show'));
+
+    expect($student->fresh()->middle_name)->toBe('D')
+        ->and(User::where('email', 'student.initial.middle@example.com')->value('name'))->toBe('JUAN D SANTOS');
+});
+
+it('rejects a middle name whose first letter differs from the admin record', function () {
+    Notification::fake();
+
+    [, $section] = studentNameFixture();
+
+    $student = Student::create([
+        'lrn' => '123456789709',
+        'first_name' => 'JUAN',
+        'middle_name' => 'DELA CRUZ',
+        'last_name' => 'SANTOS',
+        'section_id' => $section->id,
+        'qr_code' => 'qr-mismatched-middle',
+        'status' => 'active',
+    ]);
+
+    $this->post('/register/student', [
+        'lrn' => '123456789709',
+        'first_name' => 'JUAN',
+        'middle_name' => 'Reyes',
+        'last_name' => 'SANTOS',
+        'grade_level' => 'Grade 10',
+        'section_id' => $section->id,
+        'email' => 'mismatched.middle@example.com',
+        'password' => 'Password123!',
+        'password_confirmation' => 'Password123!',
+    ])->assertSessionHasErrors('lrn');
+
+    expect($student->fresh()->middle_name)->toBe('DELA CRUZ')
+        ->and(User::where('email', 'mismatched.middle@example.com')->exists())->toBeFalse();
 });

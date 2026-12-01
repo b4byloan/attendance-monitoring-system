@@ -101,6 +101,44 @@ class SubjectController extends Controller
         return redirect()->route('admin.subjects.index')->with('success', 'Subject deleted.');
     }
 
+    public function bulkDestroy(Request $request): RedirectResponse
+    {
+        $validated = $request->validate([
+            'ids' => ['required', 'array', 'min:1'],
+            'ids.*' => ['integer'],
+        ]);
+
+        $deleted = 0;
+        $skipped = 0;
+
+        foreach (Subject::whereIn('id', $validated['ids'])->withCount('attendanceRecords')->get() as $subject) {
+            if ($subject->attendance_records_count > 0) {
+                $skipped++;
+
+                continue;
+            }
+
+            $subject->delete();
+            $deleted++;
+        }
+
+        $redirect = redirect()->route('admin.subjects.index');
+
+        if ($deleted > 0) {
+            $redirect->with('success', $deleted.' subject(s) deleted.');
+        }
+
+        if ($skipped > 0) {
+            $redirect->with('error', $skipped.' subject(s) skipped because they have attendance records. Deactivate them instead.');
+        }
+
+        if ($deleted === 0 && $skipped === 0) {
+            $redirect->with('error', 'No matching subjects were selected.');
+        }
+
+        return $redirect;
+    }
+
     /** @return array<string, mixed> */
     private function validateSubject(Request $request, ?int $ignoreId = null): array
     {

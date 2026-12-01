@@ -21,7 +21,15 @@ class UpdateAccountSettingsRequest extends FormRequest
         $user = $this->user();
 
         return [
-            'name' => ['required', 'string', 'max:255'],
+            'name' => [
+                Rule::requiredIf(fn (): bool => ! $this->filled('first_name') && ! $this->filled('last_name')),
+                'nullable',
+                'string',
+                'max:255',
+            ],
+            'first_name' => ['nullable', 'string', 'max:255', 'required_with:last_name'],
+            'middle_name' => ['nullable', 'string', 'max:255'],
+            'last_name' => ['nullable', 'string', 'max:255', 'required_with:first_name'],
             'email' => $user->isAdmin()
                 ? ['required', 'string', 'email', 'max:255', Rule::unique('users', 'email')->ignore($user->id)]
                 : ['nullable', 'string', 'email', 'max:255'],

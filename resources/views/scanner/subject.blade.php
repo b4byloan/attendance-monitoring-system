@@ -170,13 +170,6 @@
 
                 const s = data.student;
 
-                if (!data.active) {
-                    el.innerHTML = '<div class="rounded-xl bg-amber-500 p-6 text-center text-white">' + photoOrInitial(s) +
-                        '<p class="text-2xl font-bold">' + s.full_name + '</p>' +
-                        '<p class="mt-2 font-semibold">Status: ' + s.status.toUpperCase() + ' — attendance not recorded</p></div>';
-                    return;
-                }
-
                 if (data.attendance === 'already_recorded') {
                     el.innerHTML = '<div class="rounded-xl bg-gray-500 p-6 text-center text-white">' + photoOrInitial(s) +
                         '<p class="text-2xl font-bold">' + s.full_name + '</p>' +

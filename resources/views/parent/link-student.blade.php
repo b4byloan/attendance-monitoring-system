@@ -9,7 +9,15 @@
                 The student will receive a notification and must approve the request before you can view their records.
             </p>
 
-            <form id="link-student-form" method="POST" action="{{ route('parent.link-student.store') }}" class="space-y-4">
+            @if (session('link_middle_name_hint'))
+                <div class="mb-4 flex items-start gap-2 rounded-lg border border-amber-200 bg-amber-50 px-4 py-3 text-sm text-amber-800"
+                     role="alert" data-link-middle-name-hint>
+                    <x-ui.icon name="alert-triangle" class="mt-0.5 h-4 w-4 shrink-0" />
+                    <span>{{ session('link_middle_name_hint') }}</span>
+                </div>
+            @endif
+
+            <form id="link-student-form" method="POST" action="{{ route('parent.link-student.store') }}" class="space-y-4" data-page-transition>
                 @csrf
                 <div class="grid grid-cols-1 gap-4 sm:grid-cols-2">
                     <div>
@@ -106,9 +114,10 @@
                 <div class="flex flex-wrap items-start justify-between gap-2 border-b border-gray-100 py-3 text-sm last:border-0">
                     <div>
                         <p class="font-medium text-gray-900">{{ $linkRequest->student->full_name }}</p>
-                        <p class="text-xs text-gray-500">
-                            LRN {{ $linkRequest->student->lrn }} · {{ $linkRequest->student->section->grade_level ?? '—' }} ·
-                            {{ $linkRequest->student->section->name ?? 'No section' }}
+                        <p class="flex flex-wrap items-center gap-1 text-xs text-gray-500">
+                            <span>LRN {{ $linkRequest->student->lrn }} ·</span>
+                            <x-ui.badge color="blue">{{ $linkRequest->student->section->grade_level ?? '—' }}</x-ui.badge>
+                            <x-ui.badge color="indigo">{{ $linkRequest->student->section->name ?? 'No section' }}</x-ui.badge>
                         </p>
                         <p class="mt-1 text-[11px] text-gray-400">Sent {{ $linkRequest->created_at->format('M j, Y h:i A') }}</p>
                     </div>

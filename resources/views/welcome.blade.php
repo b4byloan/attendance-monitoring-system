@@ -127,7 +127,10 @@
             @if ($announcements->isNotEmpty())
                 <div class="mt-10 grid items-stretch gap-6 md:grid-cols-2 lg:grid-cols-3">
                     @foreach ($announcements as $announcement)
-                        <article class="group flex h-full flex-col overflow-hidden rounded-xl border border-slate-200 bg-white shadow-sm transition hover:-translate-y-0.5 hover:shadow-md">
+                        <article @class([
+                            'group flex h-full flex-col overflow-hidden rounded-xl border border-slate-200 bg-white shadow-sm transition hover:-translate-y-0.5 hover:shadow-md',
+                            'ring-2 ring-red-200' => $announcement->isNewFor(),
+                        ])>
                             <div @class([
                                 'h-1.5 w-full',
                                 'bg-yellow-400' => $announcement->is_pinned,
@@ -140,6 +143,9 @@
                                     <div class="min-w-0 flex-1">
                                         <div class="flex flex-wrap items-start justify-between gap-2">
                                             <h3 class="text-lg font-bold leading-snug text-emerald-950">{{ $announcement->title }}</h3>
+                                            @if ($announcement->isNewFor())
+                                                <span data-announcement-new class="rounded-full bg-red-600 px-2.5 py-0.5 text-xs font-bold uppercase tracking-wide text-white">New</span>
+                                            @endif
                                             @if ($announcement->is_pinned)
                                                 <span class="rounded-full bg-yellow-100 px-2.5 py-0.5 text-xs font-bold uppercase tracking-wide text-yellow-800">Pinned</span>
                                             @endif
@@ -230,7 +236,7 @@
                     {{ $schoolSettings->school_name }} National High School, located in Trece Martires City, Cavite, was originally established in June 2007 as the Trece Martires City National High School &ndash; Cabezas Annex. At its founding, the school had around 17 teachers and initially operated in temporary locations such as an elementary school, barangay church, and barangay hall due to a lack of classrooms. Despite limited facilities, the school continued to function and serve a growing student population with support from local government units and stakeholders. Over time, infrastructure development improved, including the construction of a dedicated school building through the efforts of local officials. In the school year 2015&ndash;2016, the institution began the process of separating from its mother school to better manage academic programs and administration.
                 </p>
                 <p>
-                    Add the school's mission, vision, values, programs, and community commitment here.
+                    [The school's mission, vision, values, programs, and community commitment (not identified yet)]
                 </p>
             </div>
         </div>

@@ -118,6 +118,11 @@ class Student extends Model
      * Every comparison is case-, spacing- and punctuation-tolerant so a
      * difference in capitalisation (records are stored in upper case, typed
      * details may not be) can never block a valid student.
+     *
+     * When $matchMiddleNameByFirstLetter is enabled (student registration),
+     * an initial and a full middle name are interchangeable: the inputs only
+     * have to agree on the first letter, because the admin may have saved the
+     * record as "D" while the student types "Dela Cruz" or the other way round.
      */
     public static function matchSchoolRecord(
         string $lrn,
@@ -127,6 +132,7 @@ class Student extends Model
         string $gradeLevel,
         ?string $middleName = null,
         ?string $suffix = null,
+        bool $matchMiddleNameByFirstLetter = false,
     ): ?self {
         $normalizeLrn = fn (?string $value): string => preg_replace('/\D+/', '', (string) $value) ?? '';
 
@@ -135,7 +141,7 @@ class Student extends Model
             ->where('lrn', $normalizeLrn($lrn))
             ->first();
 
-        if (! $student || $student->status !== 'active') {
+        if (! $student) {
             return null;
         }
 
@@ -166,10 +172,20 @@ class Student extends Model
 
         $studentMiddleName = $normalizeMiddleName($student->middle_name);
         $providedMiddleName = $normalizeMiddleName($middleName);
-        $middleMatches = $middleName === null
-            || $studentMiddleName === $providedMiddleName
-            || (mb_strlen($providedMiddleName, 'UTF-8') === 1
-                && mb_substr($studentMiddleName, 0, 1, 'UTF-8') === $providedMiddleName);
+
+        if ($matchMiddleNameByFirstLetter) {
+            // Initial or full middle name, either way round: the first letter
+            // is what ties the registration to the admin-entered record.
+            $middleMatches = $middleName === null
+                || ($studentMiddleName !== ''
+                    && $providedMiddleName !== ''
+                    && mb_substr($studentMiddleName, 0, 1, 'UTF-8') === mb_substr($providedMiddleName, 0, 1, 'UTF-8'));
+        } else {
+            $middleMatches = $middleName === null
+                || $studentMiddleName === $providedMiddleName
+                || (mb_strlen($providedMiddleName, 'UTF-8') === 1
+                    && mb_substr($studentMiddleName, 0, 1, 'UTF-8') === $providedMiddleName);
+        }
 
         $suffixMatches = $suffix === null
             || $normalizeSuffix($student->suffix) === $normalizeSuffix($suffix);

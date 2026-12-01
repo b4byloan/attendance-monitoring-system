@@ -18,7 +18,7 @@
         <x-ui.card>
             <div class="flex flex-wrap justify-between items-start gap-3 mb-4">
                 <div class="flex items-center gap-4">
-                    <x-ui.avatar :name="$user->name" size="lg" />
+                    <x-ui.avatar :name="$user->name" :photo="$user->photo_path" size="lg" />
                     <div>
                         <h2 class="text-lg font-bold text-gray-900">{{ $user->name }}</h2>
                         <p class="flex flex-wrap items-center gap-2 text-sm text-gray-500">
@@ -45,7 +45,7 @@
         </x-ui.card>
 
         <x-ui.card title="Edit Details">
-            <form id="user-update-form" method="POST" action="{{ route('admin.users.update', $user) }}" class="space-y-4" data-role-form>
+            <form id="user-update-form" method="POST" action="{{ route('admin.users.update', $user) }}" enctype="multipart/form-data" class="space-y-4" data-role-form data-page-transition>
                 @csrf
                 @method('PUT')
 
@@ -89,6 +89,16 @@
                     <p class="mt-1 text-xs text-gray-500">The rest of this form changes to match the selected role.</p>
                 </div>
                 <div data-role-panel="teacher" class="rounded-lg border border-gray-200 p-4">
+                    <div class="mb-4">
+                        <label class="block text-sm font-medium text-gray-700 mb-1">Teacher Photo</label>
+                        <div class="flex flex-wrap items-center gap-3">
+                            <x-ui.avatar :name="$user->name" :photo="$user->photo_path" size="md" />
+                            <input type="file" name="photo" accept="image/*" data-photo-upload
+                                   class="w-full flex-1 rounded-lg border border-gray-300 px-3 py-2 text-sm text-gray-700 file:mr-3 file:rounded-md file:border-0 file:bg-emerald-50 file:px-3 file:py-1.5 file:text-sm file:font-medium file:text-emerald-700">
+                        </div>
+                        <p class="mt-1 text-xs text-gray-500">Uploading a new photo replaces the current one. JPG, PNG, or WebP up to 5 MB.</p>
+                        @error('photo')<p class="text-red-600 text-xs mt-1">{{ $message }}</p>@enderror
+                    </div>
                     <p class="mb-2 text-sm font-semibold text-gray-700">Assigned Sections (Teachers)</p>
                     @if ($sections->isEmpty())
                         <p class="text-xs text-gray-500">No sections have been created yet.</p>

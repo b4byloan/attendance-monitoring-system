@@ -4,7 +4,7 @@
         <x-ui.back-button :href="route('admin.users.index')" label="Back to users" class="mb-4" />
 
         <x-ui.card title="Add User">
-            <form method="POST" action="{{ route('admin.users.store') }}" class="space-y-4">
+            <form method="POST" action="{{ route('admin.users.store') }}" enctype="multipart/form-data" class="space-y-4" data-page-transition>
                 @csrf
                 @include('admin.users._form')
 

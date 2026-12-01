@@ -60,7 +60,7 @@ class ParentPortalController extends Controller
             ->get();
 
         $announcements = Announcement::visible()
-            ->with('section')
+            ->with(['section', 'seenBy' => fn ($query) => $query->whereKey($request->user()->id)])
             ->where(function ($q) use ($student) {
                 $q->whereNull('section_id')->orWhere('section_id', $student->section_id);
             })
@@ -110,6 +110,26 @@ class ParentPortalController extends Controller
             'records' => $records,
             'subjectRows' => $subjectAttendance['rows'],
             'subjectSessions' => $subjectAttendance['sessions'],
+        ])->with($this->notificationBellData());
+    }
+
+    public function profile(Request $request, Student $student)
+    {
+        $this->authorizeAccess($student);
+
+        $student->load(['section.adviser', 'guardians', 'user']);
+
+        $totalPresentDays = AttendanceRecord::where('student_id', $student->id)
+            ->where('type', 'check_in')
+            ->distinct('attendance_date')
+            ->count('attendance_date');
+
+        return view('parent.profile', [
+            'student' => $student,
+            'students' => $request->user()->guardian->students,
+            'totalPresentDays' => $totalPresentDays,
+            'lateThreshold' => Setting::current()->lateFlagThreshold(),
+            'lateCount' => $student->late_count,
         ])->with($this->notificationBellData());
     }
 
@@ -170,9 +190,21 @@ class ParentPortalController extends Controller
         );
 
         if (! $student) {
-            return back()->withInput()->withErrors([
-                'lrn' => 'The details do not match any student record. Check the LRN, name including middle name, grade level, and section.',
-            ]);
+            // The middle name is the detail guardians usually get wrong, so the
+            // failure message suggests the opposite format of what they typed.
+            $middleNameLetters = preg_replace('/[^\p{L}\p{N}]+/u', '', (string) $validated['middle_name']) ?? '';
+            $enteredInitial = mb_strlen($middleNameLetters, 'UTF-8') === 1;
+
+            return back()->withInput()
+                ->withErrors([
+                    'lrn' => 'The details do not match any student record. Check the LRN, name including middle name, grade level, and section.',
+                ])
+                ->with(
+                    'link_middle_name_hint',
+                    $enteredInitial
+                        ? 'The details did not match a student record. Try entering the full middle name of your children.'
+                        : 'The details did not match a student record. Try only inputting the initial of your children.',
+                );
         }
 
         if (! $student->user) {
@@ -241,18 +273,21 @@ class ParentPortalController extends Controller
 
     public function announcements(Request $request)
     {
-        $guardian = $request->user()->guardian;
+        $user = $request->user();
+        $guardian = $user->guardian;
         $students = $guardian?->students ?? collect();
         $sectionIds = $students->pluck('section_id')->filter()->unique();
 
         $announcements = Announcement::visible()
-            ->with('section')
+            ->with(['section', 'seenBy' => fn ($query) => $query->whereKey($user->id)])
             ->where(function ($q) use ($sectionIds) {
                 $q->whereNull('section_id')->orWhereIn('section_id', $sectionIds);
             })
             ->orderByDesc('is_pinned')
             ->orderByDesc('publish_date')
             ->paginate(10);
+
+        Announcement::markSeenBy($user, $announcements->pluck('id'));
 
         return view('parent.announcements', compact('announcements'))
             ->with($this->notificationBellData());

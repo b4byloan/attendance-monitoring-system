@@ -3,6 +3,7 @@
 namespace App\Observers;
 
 use App\Models\ActivityLog;
+use App\Models\AttendanceCorrection;
 use App\Models\Student;
 use Illuminate\Support\Facades\Auth;
 
@@ -24,11 +25,24 @@ class StudentObserver
     }
 
     /**
-     * Deleting a student record also removes the portal account created for it,
-     * so the email address can be used to register again.
+     * Deleting a student removes everything that belongs to them: gate
+     * attendance, class attendance, correction requests (which reference the
+     * attendance rows), guardian link requests, the guardian links, the audit
+     * entries about the student, and the portal account. The admin confirmation
+     * dialog warns about exactly this before the delete runs.
      */
     public function deleting(Student $student): void
     {
+        AttendanceCorrection::where('student_id', $student->id)->delete();
+        $student->attendanceRecords()->delete();
+        $student->subjectAttendanceRecords()->delete();
+        $student->linkRequests()->delete();
+        $student->guardians()->detach();
+
+        ActivityLog::where('subject_type', 'Student')
+            ->where('subject_id', $student->id)
+            ->delete();
+
         $user = $student->user;
 
         if ($user && $user->role === 'student') {

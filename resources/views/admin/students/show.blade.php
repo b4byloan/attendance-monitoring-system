@@ -76,7 +76,7 @@
 
                 <div class="lg:col-span-2">
                     <x-ui.card title="Edit Student">
-                        <form method="POST" action="{{ route('admin.students.update', $student) }}" class="space-y-4">
+                        <form method="POST" action="{{ route('admin.students.update', $student) }}" class="space-y-4" data-page-transition>
                             @csrf
                             @method('PUT')
 

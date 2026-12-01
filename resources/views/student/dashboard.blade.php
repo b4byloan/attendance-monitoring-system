@@ -17,8 +17,8 @@
 
     <x-ui.card class="mb-6">
         <dl class="grid grid-cols-2 sm:grid-cols-3 gap-4 text-sm">
-            <div><dt class="text-gray-500 text-xs uppercase">Grade Level</dt><dd class="font-medium mt-0.5">{{ $student->section->grade_level ?? '—' }}</dd></div>
-            <div><dt class="text-gray-500 text-xs uppercase">Section</dt><dd class="font-medium mt-0.5">{{ $student->section->name ?? '—' }}</dd></div>
+            <div><dt class="text-gray-500 text-xs uppercase">Grade Level</dt><dd class="mt-0.5"><x-ui.badge color="blue">{{ $student->section->grade_level ?? '—' }}</x-ui.badge></dd></div>
+            <div><dt class="text-gray-500 text-xs uppercase">Section</dt><dd class="mt-0.5"><x-ui.badge color="indigo">{{ $student->section->name ?? '—' }}</x-ui.badge></dd></div>
             <div><dt class="text-gray-500 text-xs uppercase">Adviser</dt><dd class="font-medium mt-0.5">{{ $student->section->adviser->name ?? '—' }}</dd></div>
             <div>
                 <dt class="text-gray-500 text-xs uppercase">Your QR</dt>

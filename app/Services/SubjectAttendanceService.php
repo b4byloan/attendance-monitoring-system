@@ -14,7 +14,7 @@ class SubjectAttendanceService
      * Class sessions (subject + date) held for the student's section, flagged
      * Present when the student was scanned and Away when they were not.
      *
-     * @return array{sessions: LengthAwarePaginator, rows: Collection<int, array{subject: ?Subject, date: mixed, present: bool, time: mixed}>}
+     * @return array{sessions: LengthAwarePaginator, rows: Collection<int, array{subject: ?Subject, teachers: ?string, date: mixed, present: bool, time: mixed}>}
      */
     public function forStudent(Student $student, ?string $date = null, ?string $month = null, int $perPage = 10): array
     {
@@ -48,6 +48,7 @@ class SubjectAttendanceService
             ->keyBy(fn (SubjectAttendanceRecord $record) => $record->subject_id.'|'.$record->attendance_date->toDateString());
 
         $subjects = Subject::query()
+            ->with('teachers:id,name')
             ->whereIn('id', $sessions->pluck('subject_id'))
             ->get()
             ->keyBy('id');
@@ -55,9 +56,11 @@ class SubjectAttendanceService
         $rows = $sessions->getCollection()->map(function (SubjectAttendanceRecord $session) use ($records, $subjects): array {
             $key = $session->subject_id.'|'.$session->attendance_date->toDateString();
             $record = $records->get($key);
+            $subject = $subjects->get($session->subject_id);
 
             return [
-                'subject' => $subjects->get($session->subject_id),
+                'subject' => $subject,
+                'teachers' => $subject?->teachers->pluck('name')->filter()->implode(', ') ?: null,
                 'date' => $session->attendance_date,
                 'present' => $record !== null,
                 'time' => $record?->scanned_at,

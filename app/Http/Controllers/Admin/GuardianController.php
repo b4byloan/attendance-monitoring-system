@@ -16,22 +16,6 @@ class GuardianController extends Controller
     use LoadsNotificationBell;
     use RedirectsAfterForm;
 
-    public function create()
-    {
-        return view('admin.guardians.create')->with($this->notificationBellData());
-    }
-
-    public function store(Request $request)
-    {
-        $validated = $this->validateGuardian($request);
-        $validated['status'] = 'active';
-
-        Guardian::create($validated);
-
-        return $this->redirectAfterForm($request, route('admin.users.index', ['tab' => 'guardians']))
-            ->with('success', 'Guardian added.');
-    }
-
     public function show(Guardian $guardian)
     {
         $guardian->load('students.section');

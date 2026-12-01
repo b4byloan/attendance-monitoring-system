@@ -89,7 +89,7 @@
 
             <div class="lg:col-span-2">
                 <x-ui.card title="Edit Guardian">
-                    <form method="POST" action="{{ route('admin.guardians.update', $guardian) }}" class="space-y-4">
+                    <form method="POST" action="{{ route('admin.guardians.update', $guardian) }}" class="space-y-4" data-page-transition>
                         @csrf
                         @method('PUT')
 
